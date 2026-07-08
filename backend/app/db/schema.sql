@@ -1,0 +1,57 @@
+-- Azure SQL schema.
+-- Anonymous session.
+
+CREATE TABLE sessions (
+    id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+    income DECIMAL(12, 2) NOT NULL,
+    savings DECIMAL(12, 2) NOT NULL,
+    purchase_price DECIMAL(12, 2) NOT NULL,
+    monthly_living_expenses DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    existing_debt_repayment DECIMAL(12, 2) NOT NULL DEFAULT 0,
+    location NVARCHAR(120) NULL,
+    job_city_stability TINYINT NOT NULL,
+    time_horizon DECIMAL(4, 1) NOT NULL,
+    max_rent_utilities DECIMAL(12, 2) NOT NULL,
+    maintenance_buffer BIT NOT NULL DEFAULT 0,
+    risk_appetite TINYINT NOT NULL,
+    created_at DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()
+);
+GO
+
+-- Classified rows.
+CREATE TABLE transactions (
+    id INT IDENTITY PRIMARY KEY,
+    session_id UNIQUEIDENTIFIER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+    description NVARCHAR(400) NOT NULL,
+    amount DECIMAL(12, 2) NOT NULL,
+    category NVARCHAR(30) NOT NULL,
+    confidence DECIMAL(4, 3) NOT NULL,
+    source_tier NVARCHAR(20) NOT NULL
+);
+GO
+
+-- Saved score.
+CREATE TABLE scoring_results (
+    id INT IDENTITY PRIMARY KEY,
+    session_id UNIQUEIDENTIFIER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+    verdict NVARCHAR(10) NOT NULL,
+    composite_score DECIMAL(5, 1) NOT NULL,
+    confidence_band NVARCHAR(10) NOT NULL,
+    factor_scores NVARCHAR(MAX) NOT NULL
+);
+GO
+
+-- Purge lookup.
+CREATE INDEX ix_sessions_created_at ON sessions (created_at);
+GO
+
+-- Delete old sessions.
+-- Child rows delete too.
+-- API also runs this hourly.
+CREATE PROCEDURE purge_expired_sessions
+AS
+BEGIN
+    DELETE FROM sessions
+    WHERE created_at < DATEADD(HOUR, -24, SYSUTCDATETIME());
+END;
+GO
