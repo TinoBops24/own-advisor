@@ -37,6 +37,19 @@ def _scale_1_to_5(value: int) -> float:
     return (value - 1) / 4 * 100
 
 
+def _confidence_band(composite: float) -> ConfidenceBand:
+    # Invented mapping, see README.
+    # Band by distance from the 50 midpoint.
+    distance = abs(composite - 50.0)
+    if distance <= 5:
+        return ConfidenceBand.low
+    if distance <= 15:
+        return ConfidenceBand.moderate
+    if distance <= 25:
+        return ConfidenceBand.moderate_high
+    return ConfidenceBand.high
+
+
 def compute_score(
     session_id: str,
     questionnaire: QuestionnaireCreate,
@@ -68,8 +81,9 @@ def compute_score(
     else:
         verdict = Verdict.marginal
 
-    # Marginal means low confidence.
-    band = ConfidenceBand.low if verdict is Verdict.marginal else ConfidenceBand.high
+    # Invented formula, see README.
+    # Income share left after debt service.
+    affordability = round(max(0.0, (1.0 - ratio) * 100), 1)
 
     bond = BondFigures(
         principal=round(questionnaire.purchase_price - deposit, 2),
@@ -82,7 +96,8 @@ def compute_score(
         session_id=session_id,
         verdict=verdict,
         composite_score=composite,
-        confidence_band=band,
+        affordability_score=affordability,
+        confidence_band=_confidence_band(composite),
         factor_scores=factors,
         bond=bond,
         monthly_debt_service=round(debt_service, 2),

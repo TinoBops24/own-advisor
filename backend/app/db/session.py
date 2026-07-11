@@ -72,7 +72,8 @@ class ScoringRow(Base):
     )
     verdict = Column(String(10), nullable=False)
     composite_score = Column(Numeric(5, 1), nullable=False)
-    confidence_band = Column(String(10), nullable=False)
+    # Longest value is moderate-high.
+    confidence_band = Column(String(20), nullable=False)
     factor_scores = Column(Text, nullable=False)
 
 

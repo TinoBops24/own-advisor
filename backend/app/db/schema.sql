@@ -36,7 +36,7 @@ CREATE TABLE scoring_results (
     session_id UNIQUEIDENTIFIER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
     verdict NVARCHAR(10) NOT NULL,
     composite_score DECIMAL(5, 1) NOT NULL,
-    confidence_band NVARCHAR(10) NOT NULL,
+    confidence_band NVARCHAR(20) NOT NULL,
     factor_scores NVARCHAR(MAX) NOT NULL
 );
 GO
