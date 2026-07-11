@@ -15,8 +15,11 @@ class Verdict(str, Enum):
 
 
 class ConfidenceBand(str, Enum):
-    high = "high"
+    # Distance from the 50 midpoint.
     low = "low"
+    moderate = "moderate"
+    moderate_high = "moderate-high"
+    high = "high"
 
 
 class FactorScores(BaseModel):
@@ -49,6 +52,9 @@ class ScoringResult(BaseModel):
     session_id: str
     verdict: Verdict
     composite_score: float = Field(..., ge=0, le=100)
+    affordability_score: float = Field(
+        ..., ge=0, le=100, description="Income share left after debt service"
+    )
     confidence_band: ConfidenceBand
     factor_scores: FactorScores
     bond: BondFigures
