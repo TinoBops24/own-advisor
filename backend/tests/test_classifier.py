@@ -29,12 +29,25 @@ LABELLED_CASES = [
     ("NEDBHL 80039505165001250617", None, Category.debt_servicing),
     ("SA HOME LOANS 88112233", None, Category.debt_servicing),
     ("WESBANK VEH 0123456789", None, Category.debt_servicing),
-    ("CHECKERS SIXTY60 SANDTON", None, Category.non_essential),
-    ("PnP Crp Victorypark      VISCT", None, Category.non_essential),
-    ("WOOLWORTHS               JOHAN", None, Category.non_essential),
+    ("CHECKERS SIXTY60 SANDTON", None, Category.essential_living),
+    ("PnP Crp Victorypark      VISCT", None, Category.essential_living),
+    ("WOOLWORTHS               JOHAN", None, Category.essential_living),
     ("SPOTIFY P2E5D8", None, Category.non_essential),
     ("TAKEALOT.COM JHB", None, Category.non_essential),
     ("MULTICHOICE SUBSCRIPTION", None, Category.non_essential),
+    # Groceries and pharmacy are essential, not discretionary.
+    ("POS Purchase PNP Fam Rondebosch 400738*7016", None, Category.essential_living),
+    ("Spar Craighall Park", None, Category.essential_living),
+    ("Dischem Victory Park", None, Category.essential_living),
+    ("CLICKS ROSEBANK MALL", None, Category.essential_living),
+    ("POS Purchase Vcare Rustenburg Ph", None, Category.essential_living),
+    # Restaurants and takeaways stay discretionary.
+    ("POS Purchase Nandos Rondebosch U", None, Category.non_essential),
+    ("POS Purchase Butler'S Pizza", None, Category.non_essential),
+    ("POS Purchase Kauai Rondebosch", None, Category.non_essential),
+    ("POS Purchase Panarottis Claremon", None, Category.non_essential),
+    ("POS Purchase Postnet Kenilworth", None, Category.non_essential),
+    ("POS Purchase Vodacom Bundles", None, Category.non_essential),
     ("LEVIES TROON", None, Category.housing_cost),
     ("ESKOM PREPAID KRUGERSDORP", None, Category.housing_cost),
     ("PP*franc Group5223630003629767", None, Category.savings_transfer),
@@ -45,7 +58,7 @@ LABELLED_CASES = [
     ("COJ PARKHURST", None, Category.housing_cost),
     ("JOHANNESBURG CITY MUNIC ACC", None, Category.housing_cost),
     # MCC fallback.
-    ("MEGA MART SANDTON", 5411, Category.non_essential),
+    ("MEGA MART SANDTON", 5411, Category.essential_living),
     ("PARKADE LEVEL 3", 7523, Category.transport),
     # Keyword fallback.
     ("FINANCE CHARGE", None, Category.debt_servicing),
@@ -108,11 +121,11 @@ def test_fuzzy_match_catches_token_overlap():
 def test_mcc_used_when_reference_unknown():
     result = _classify("MEGA MART SANDTON", mcc=5411)
     assert result.source_tier is SourceTier.mcc
-    assert result.category is Category.non_essential
+    assert result.category is Category.essential_living
 
 
 def test_keyword_is_the_last_deterministic_tier():
-    result = _classify("FINANCE CHARGE")
+    result = _classify("CREDIT CARD PAYMENT")
     assert result.source_tier is SourceTier.keyword
     assert result.category is Category.debt_servicing
 
@@ -147,3 +160,15 @@ def test_totals_sum_absolute_amounts_per_category():
     assert totals[Category.transport] == 200.0
     assert totals[Category.non_essential] == 199.0
     assert totals[Category.uncategorised] == 0.0
+
+
+def test_totals_exclude_credits():
+    txns = [
+        ExtractedTransaction(description="GAUTRAIN", amount=-120.0),
+        ExtractedTransaction(description="SALARY ACME LTD", amount=32_000.0, is_credit=True),
+    ]
+    classified = asyncio.run(classify_batch(txns, RULES))
+    totals = totals_by_category(classified)
+    # Money in is not spending, so it lands in no category total.
+    assert totals[Category.transport] == 120.0
+    assert sum(totals.values()) == 120.0

@@ -33,13 +33,18 @@ async def upload_statement(
 
     pdf_bytes = await file.read()
     try:
-        extracted = await extract_transactions(pdf_bytes, blob_name=f"{session_id}.pdf")
+        extract = await extract_transactions(pdf_bytes, blob_name=f"{session_id}.pdf")
     except NotConfiguredError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ExtractionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    # Save before classification.
+    session_service.save_statement_period(
+        db, session_id, extract.period_start, extract.period_end
+    )
+
+    # Save before classification. Rows that omit the year take it from the
+    # statement period, so the stored dates are real rather than synthetic.
     placeholders = [
         ClassifiedTransaction(
             **txn.model_dump(),
@@ -47,7 +52,12 @@ async def upload_statement(
             confidence=0.0,
             source_tier=SourceTier.unmatched,
         )
-        for txn in extracted
+        for txn in extract.transactions
     ]
-    session_service.replace_transactions(db, session_id, placeholders)
-    return UploadResponse(session_id=session_id, transactions=extracted)
+    session_service.replace_transactions(
+        db,
+        session_id,
+        placeholders,
+        default_year=extract.period_start.year if extract.period_start else None,
+    )
+    return UploadResponse(session_id=session_id, transactions=extract.transactions)

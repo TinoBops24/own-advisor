@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from app.deps import get_db
 from app.models.scoring import ResultsResponse, ScoreRequest, ScoringResult
 from app.services import session_service
-from app.services.classifier import totals_by_category
 
 router = APIRouter(tags=["score"])
 
@@ -36,8 +35,9 @@ async def results(session_id: str, db: Session = Depends(get_db)):
     )
     return ResultsResponse(
         session_id=session_id,
-        questionnaire=session_service.questionnaire_from_row(row),
+        questionnaire=session_service.questionnaire_from_row(db, row),
         scoring=scoring,
-        transactions=transactions or None,
-        totals_by_category=totals_by_category(transactions) if transactions else None,
+        statement_profile=(
+            session_service.profile_for_session(db, row, transactions) if transactions else None
+        ),
     )

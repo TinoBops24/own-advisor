@@ -3,6 +3,7 @@
 // Single context for the whole linear flow. No external state library.
 
 import { createContext, useContext, useReducer } from "react";
+import { ExplanationContent } from "@/lib/api-client";
 import { EMPTY_ANSWERS, SessionAnswers, TOTAL_QUESTIONS, questionByIndex } from "@/lib/questions";
 
 interface QuestionnaireState {
@@ -11,8 +12,8 @@ interface QuestionnaireState {
   answers: SessionAnswers;
   uploadedFile: File | null;
   sessionId: string | null;
-  // Kept here because /explain prose is not persisted server-side.
-  explanation: string | null;
+  // Kept here because /explain content is not persisted server-side.
+  explanation: ExplanationContent | null;
 }
 
 type QuestionnaireAction =
@@ -21,7 +22,7 @@ type QuestionnaireAction =
   | { type: "PREVIOUS_QUESTION" }
   | { type: "SET_FILE"; file: File | null }
   | { type: "SET_SESSION_ID"; sessionId: string }
-  | { type: "SET_EXPLANATION"; explanation: string };
+  | { type: "SET_EXPLANATION"; explanation: ExplanationContent };
 
 const INITIAL_STATE: QuestionnaireState = {
   currentStep: 1,

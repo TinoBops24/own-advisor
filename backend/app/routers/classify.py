@@ -24,7 +24,9 @@ async def classify(payload: ClassifyRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="no transactions uploaded for this session")
 
     extracted = [
-        ExtractedTransaction(description=t.description, amount=t.amount, mcc=t.mcc, date=t.date)
+        ExtractedTransaction(
+            description=t.description, amount=t.amount, mcc=t.mcc, date=t.date, is_credit=t.is_credit
+        )
         for t in stored
     ]
     llm = LLMClient()

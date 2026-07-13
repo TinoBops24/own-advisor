@@ -50,3 +50,6 @@ Thumbs.db
 # Build output
 dist/
 *.log
+
+# TypeScript incremental build cache
+*.tsbuildinfo

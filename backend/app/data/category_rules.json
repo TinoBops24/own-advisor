@@ -1,14 +1,22 @@
 {
-  "version": "1.0.0",
-  "updated_at": "2026-07-08",
+  "version": "2.0.0",
+  "updated_at": "2026-07-12",
   "merchants": {
     "city_of_johannesburg": {
       "category": "housing_cost",
-      "known_references": ["COJ", "CITY OF JOHANNESBURG", "CITY OF JOBURG"]
+      "known_references": ["COJ", "CITY OF JOHANNESBURG", "CITY OF JOBURG", "JOBURG WATER"]
     },
     "city_of_cape_town": {
       "category": "housing_cost",
-      "known_references": ["CITY OF CAPE TOWN", "COCT"]
+      "known_references": ["CITY OF CAPE TOWN", "COCT", "CAPE TOWN MUNIC"]
+    },
+    "city_of_ekurhuleni": {
+      "category": "housing_cost",
+      "known_references": ["CITY OF EKURHULENI", "EKURHULENI"]
+    },
+    "city_of_tshwane": {
+      "category": "housing_cost",
+      "known_references": ["CITY OF TSHWANE", "TSHWANE"]
     },
     "eskom": {
       "category": "housing_cost",
@@ -16,15 +24,15 @@
     },
     "body_corporate_levies": {
       "category": "housing_cost",
-      "known_references": ["LEVIES", "BODY CORPORATE", "SECTIONAL TITLE LEVY"]
+      "known_references": ["LEVIES", "BODY CORPORATE", "SECTIONAL TITLE LEVY", "LEVIES TROON"]
     },
     "engen": {
       "category": "transport",
-      "known_references": ["ENGEN", "ENGEN AIRPORT MOTORS", "ENGEN VAAL 1 STOP"]
+      "known_references": ["ENGEN", "ENGEN AIRPORT MOTORS", "ENGEN VAAL 1 STOP", "ENGEN EMMARENT"]
     },
     "shell": {
       "category": "transport",
-      "known_references": ["SHELL", "SHELL SANDHURST", "SHELL PARKHURST CORNER"]
+      "known_references": ["SHELL", "SHELL SANDHURST", "SHELL PARKHURST CORNER", "SHELL CRAIGHAL"]
     },
     "bp": {
       "category": "transport",
@@ -34,13 +42,29 @@
       "category": "transport",
       "known_references": ["SASOL DELIVERY", "SASOL "]
     },
+    "caltex": {
+      "category": "transport",
+      "known_references": ["CALTEX"]
+    },
+    "total_fuel": {
+      "category": "transport",
+      "known_references": ["TOTAL ENERGIES", "TOTALENERGIES"]
+    },
     "uber": {
       "category": "transport",
-      "known_references": ["UBER", "UBER TRIP", "UBER *TRIP"]
+      "known_references": ["UBER", "UBER TRIP", "UBER *TRIP", "DL UBER"]
     },
     "bolt": {
       "category": "transport",
-      "known_references": ["BOLT", "DL BOLT", "BOLT.EU"]
+      "known_references": ["BOLT", "DL BOLT", "BOLT.EU", "DLO*BOLT.EU"]
+    },
+    "indriver": {
+      "category": "transport",
+      "known_references": ["INDRIVER", "DL *INDRIVER"]
+    },
+    "lift_airline": {
+      "category": "transport",
+      "known_references": ["LIFT "]
     },
     "gautrain": {
       "category": "transport",
@@ -48,7 +72,7 @@
     },
     "sanral": {
       "category": "transport",
-      "known_references": ["SANRAL", "E-TOLL", "TOLL PLAZA", "TAPNGO"]
+      "known_references": ["SANRAL", "E-TOLL", "ETOLL", "TOLL PLAZA", "TAPNGO"]
     },
     "nedbank_home_loan": {
       "category": "debt_servicing",
@@ -64,7 +88,159 @@
     },
     "mfc": {
       "category": "debt_servicing",
-      "known_references": ["MFC", "MFC A DIV OF NEDBANK"]
+      "known_references": ["MFC A DIV OF NEDBANK", "MFC "]
+    },
+    "loan_repayment": {
+      "category": "debt_servicing",
+      "known_references": ["LOAN REPAYMENT", "SHAREHOLDER LOAN REPAYMENT", "PERSONAL LOAN"]
+    },
+    "finance_charge": {
+      "category": "debt_servicing",
+      "known_references": ["FINANCE CHARGE", "INTEREST CHARGE"]
+    },
+    "pick_n_pay": {
+      "category": "essential_living",
+      "known_references": ["PICK N PAY", "PNP CRP", "PNP FAM", "PNP EXP", "PNP "]
+    },
+    "checkers": {
+      "category": "essential_living",
+      "known_references": ["CHECKERS", "CHECKERS FOODS", "CHECKERS SIXTY60"]
+    },
+    "woolworths": {
+      "category": "essential_living",
+      "known_references": ["WOOLWORTHS", "WOOLIES"]
+    },
+    "spar": {
+      "category": "essential_living",
+      "known_references": ["SPAR", "SUPERSPAR", "KWIKSPAR"]
+    },
+    "shoprite": {
+      "category": "essential_living",
+      "known_references": ["SHOPRITE"]
+    },
+    "food_lovers_market": {
+      "category": "essential_living",
+      "known_references": ["FOOD LOVER", "FOOD LOVERS MARKET"]
+    },
+    "dunkeld_fruit": {
+      "category": "essential_living",
+      "known_references": ["DUNKELD FRUIT"]
+    },
+    "clicks": {
+      "category": "essential_living",
+      "known_references": ["CLICKS"]
+    },
+    "dischem": {
+      "category": "essential_living",
+      "known_references": ["DISCHEM", "DIS-CHEM"]
+    },
+    "vcare": {
+      "category": "essential_living",
+      "known_references": ["VCARE"]
+    },
+    "nandos": {
+      "category": "non_essential",
+      "known_references": ["NANDOS"]
+    },
+    "kfc": {
+      "category": "non_essential",
+      "known_references": ["KFC "]
+    },
+    "mcdonalds": {
+      "category": "non_essential",
+      "known_references": ["MCDONALDS", "MCD "]
+    },
+    "burger_king": {
+      "category": "non_essential",
+      "known_references": ["BURGER KING"]
+    },
+    "steers": {
+      "category": "non_essential",
+      "known_references": ["STEERS"]
+    },
+    "butlers_pizza": {
+      "category": "non_essential",
+      "known_references": ["BUTLER S PIZZA", "BUTLERS PIZZA"]
+    },
+    "panarottis": {
+      "category": "non_essential",
+      "known_references": ["PANAROTTIS"]
+    },
+    "kauai": {
+      "category": "non_essential",
+      "known_references": ["KAUAI"]
+    },
+    "debonairs": {
+      "category": "non_essential",
+      "known_references": ["DEBONAIRS"]
+    },
+    "romans_pizza": {
+      "category": "non_essential",
+      "known_references": ["ROMANS PIZZA"]
+    },
+    "fab_and_co": {
+      "category": "non_essential",
+      "known_references": ["FAB AND CO"]
+    },
+    "postnet": {
+      "category": "non_essential",
+      "known_references": ["POSTNET"]
+    },
+    "takealot": {
+      "category": "non_essential",
+      "known_references": ["TAKEALOT"]
+    },
+    "temu": {
+      "category": "non_essential",
+      "known_references": ["TEMU.COM", "TEMU "]
+    },
+    "amazon": {
+      "category": "non_essential",
+      "known_references": ["AMAZON RETAIL", "AMAZON.CO"]
+    },
+    "netflix": {
+      "category": "non_essential",
+      "known_references": ["NETFLIX", "NETFLIX.COM"]
+    },
+    "spotify": {
+      "category": "non_essential",
+      "known_references": ["SPOTIFY"]
+    },
+    "dstv": {
+      "category": "non_essential",
+      "known_references": ["DSTV", "MULTICHOICE"]
+    },
+    "showmax": {
+      "category": "non_essential",
+      "known_references": ["SHOWMAX"]
+    },
+    "apple": {
+      "category": "non_essential",
+      "known_references": ["APPLE.COM/BILL", "APPLE.COM"]
+    },
+    "vodacom": {
+      "category": "non_essential",
+      "known_references": ["VODACOM"]
+    },
+    "mtn": {
+      "category": "non_essential",
+      "known_references": ["MTN "]
+    },
+    "cell_c": {
+      "category": "non_essential",
+      "known_references": ["CELL C", "CELLC"]
+    },
+    "telkom": {
+      "category": "non_essential",
+      "known_references": ["TELKOM"]
+    },
+    "afrihost": {
+      "category": "non_essential",
+      "known_references": ["AFRIHOST", "WEB AFRICA"]
+    },
+    "airbnb": {
+      "category": "non_essential",
+      "known_references": ["AIRBNB"]
     },
     "easyequities": {
       "category": "savings_transfer",
@@ -82,50 +258,23 @@
       "category": "savings_transfer",
       "known_references": ["SATRIX", "SATRIXNOW"]
     },
-    "franc": {
+    "sygnia": {
       "category": "savings_transfer",
-      "known_references": ["PP*FRANC GROUP", "FRANC GROUP"]
+      "known_references": ["SYGNIA"]
     },
     "allan_gray": {
       "category": "savings_transfer",
-      "known_references": ["ALLAN GRAY", "ALLANGRAY DEBIT"]
+      "known_references": ["ALLAN GRAY", "ALLANGRAY"]
     },
-    "checkers": {
-      "category": "non_essential",
-      "known_references": ["CHECKERS", "CHECKERS FOODS", "CHECKERS SIXTY60"]
-    },
-    "pick_n_pay": {
-      "category": "non_essential",
-      "known_references": ["PICK N PAY", "PNP CRP", "PNP EXP"]
-    },
-    "woolworths": {
-      "category": "non_essential",
-      "known_references": ["WOOLWORTHS", "WOOLIES"]
-    },
-    "spar": {
-      "category": "non_essential",
-      "known_references": ["SPAR", "SUPERSPAR", "KWIKSPAR"]
-    },
-    "takealot": {
-      "category": "non_essential",
-      "known_references": ["TAKEALOT"]
-    },
-    "netflix": {
-      "category": "non_essential",
-      "known_references": ["NETFLIX", "NETFLIX.COM"]
-    },
-    "spotify": {
-      "category": "non_essential",
-      "known_references": ["SPOTIFY"]
-    },
-    "dstv": {
-      "category": "non_essential",
-      "known_references": ["DSTV", "MULTICHOICE"]
+    "franc": {
+      "category": "savings_transfer",
+      "known_references": ["PP*FRANC GROUP", "FRANC GROUP"]
     }
   },
   "mcc": {
     "4111": "transport",
     "4121": "transport",
+    "4131": "transport",
     "4784": "transport",
     "5541": "transport",
     "5542": "transport",
@@ -134,38 +283,52 @@
     "6513": "housing_cost",
     "6012": "debt_servicing",
     "6211": "savings_transfer",
-    "5411": "non_essential",
-    "5651": "non_essential",
+    "5411": "essential_living",
+    "5422": "essential_living",
+    "5451": "essential_living",
+    "5462": "essential_living",
+    "5499": "essential_living",
+    "5912": "essential_living",
+    "5122": "essential_living",
+    "8011": "essential_living",
+    "8021": "essential_living",
+    "8062": "essential_living",
     "5812": "non_essential",
     "5813": "non_essential",
     "5814": "non_essential",
-    "5912": "non_essential",
+    "5311": "non_essential",
+    "5651": "non_essential",
+    "5732": "non_essential",
     "5999": "non_essential",
-    "7832": "non_essential"
+    "4814": "non_essential",
+    "4899": "non_essential",
+    "7832": "non_essential",
+    "7996": "non_essential"
   },
   "keywords": [
     { "pattern": "\\b(levies|body corporate|sectional title)\\b", "category": "housing_cost", "confidence": 0.85 },
-    { "pattern": "\\b(rent|rental)\\b", "category": "housing_cost", "confidence": 0.75 },
-    { "pattern": "\\b(municipal|municipality|city of|rates and taxes|water|sanitation)\\b", "category": "housing_cost", "confidence": 0.78 },
-    { "pattern": "\\b(eskom|electricity|prepaid elec)\\b", "category": "housing_cost", "confidence": 0.78 },
-    { "pattern": "\\b(home loan|bond repayment|homeloan|nedbhl)\\b", "category": "debt_servicing", "confidence": 0.88 },
-    { "pattern": "\\b(vehicle finance|car finance|wesbank|instalment)\\b", "category": "debt_servicing", "confidence": 0.85 },
-    { "pattern": "\\b(loan repayment|personal loan|loan instal)\\b", "category": "debt_servicing", "confidence": 0.85 },
+    { "pattern": "\\b(municipal|municipality|city of|rates and taxes|water and sanitation)\\b", "category": "housing_cost", "confidence": 0.78 },
+    { "pattern": "\\b(eskom|prepaid electricity|prepaid elec)\\b", "category": "housing_cost", "confidence": 0.8 },
+    { "pattern": "\\b(rent|rental payment)\\b", "category": "housing_cost", "confidence": 0.72 },
+    { "pattern": "\\b(home loan|homeloan|bond repayment|nedbhl)\\b", "category": "debt_servicing", "confidence": 0.88 },
+    { "pattern": "\\b(vehicle finance|car finance|wesbank|instalment|instal)\\b", "category": "debt_servicing", "confidence": 0.82 },
+    { "pattern": "\\b(loan repayment|personal loan)\\b", "category": "debt_servicing", "confidence": 0.85 },
     { "pattern": "\\b(credit card payment|finance charge|interest charge)\\b", "category": "debt_servicing", "confidence": 0.82 },
-    { "pattern": "\\b(fuel|petrol|diesel|garage)\\b", "category": "transport", "confidence": 0.75 },
-    { "pattern": "\\b(uber|bolt|taxi|gautrain|shuttle)\\b", "category": "transport", "confidence": 0.78 },
-    { "pattern": "\\b(toll|sanral|e-toll)\\b", "category": "transport", "confidence": 0.78 },
-    { "pattern": "\\b(tfsa|unit trust|etf|satrix|sygnia|easyequities|brokerage)\\b", "category": "savings_transfer", "confidence": 0.85 },
-    { "pattern": "\\b(savings|notice deposit|32 day|fixed deposit|topup|top up)\\b", "category": "savings_transfer", "confidence": 0.72 },
+    { "pattern": "\\b(fuel|petrol|diesel|garage|filling station)\\b", "category": "transport", "confidence": 0.75 },
+    { "pattern": "\\b(uber|bolt|indriver|taxi|gautrain|shuttle)\\b", "category": "transport", "confidence": 0.78 },
+    { "pattern": "\\b(toll|sanral|e-toll|tapngo)\\b", "category": "transport", "confidence": 0.78 },
+    { "pattern": "\\b(grocer|supermarket|superspar|kwikspar|shoprite|food lover)\\b", "category": "essential_living", "confidence": 0.78 },
+    { "pattern": "\\b(pharmacy|chemist|clicks|dischem|dis-chem)\\b", "category": "essential_living", "confidence": 0.78 },
+    { "pattern": "\\b(doctor|dentist|hospital|clinic|medical|pathology)\\b", "category": "essential_living", "confidence": 0.72 },
+    { "pattern": "\\b(restaurant|cafe|coffee|pizza|burger|sushi|grill|bistro|bakery|deli|nandos|kfc|mcd|steers|wimpy|debonairs|kauai|panarottis|tuckshop)\\b", "category": "non_essential", "confidence": 0.72 },
+    { "pattern": "\\b(netflix|spotify|showmax|dstv|multichoice|youtube|subscription|apple\\.com)\\b", "category": "non_essential", "confidence": 0.72 },
+    { "pattern": "\\b(vodacom|mtn|cell c|telkom|afrihost|rain|data bundle|airtime|bundles)\\b", "category": "non_essential", "confidence": 0.7 },
+    { "pattern": "\\b(takealot|temu|amazon|mr price|superbalist|zara|clothing)\\b", "category": "non_essential", "confidence": 0.68 },
+    { "pattern": "\\b(liquor|tops|bottle store|wine|beer)\\b", "category": "non_essential", "confidence": 0.7 },
+    { "pattern": "\\b(airbnb|hotel|lodge|flight|flysafair|airlink|booking\\.com)\\b", "category": "non_essential", "confidence": 0.7 },
+    { "pattern": "\\b(postnet|courier|aramex)\\b", "category": "non_essential", "confidence": 0.65 },
+    { "pattern": "\\b(tfsa|unit trust|etf|satrix|sygnia|easyequities|brokerage|allan gray)\\b", "category": "savings_transfer", "confidence": 0.85 },
     { "pattern": "\\b(valr|luno|crypto)\\b", "category": "savings_transfer", "confidence": 0.8 },
-    { "pattern": "\\b(investment|invest)\\b", "category": "savings_transfer", "confidence": 0.7 },
-    { "pattern": "\\b(restaurant|cafe|coffee|pizza|sushi|grill|bistro|bakery|deli|eatery)\\b", "category": "non_essential", "confidence": 0.72 },
-    { "pattern": "\\b(nandos|kfc|steers|wimpy|mcd|debonairs|romans)\\b", "category": "non_essential", "confidence": 0.72 },
-    { "pattern": "\\b(netflix|spotify|showmax|dstv|subscription|apple\\.com/bill)\\b", "category": "non_essential", "confidence": 0.72 },
-    { "pattern": "\\b(liquor|tops|wine|beer|spirits)\\b", "category": "non_essential", "confidence": 0.7 },
-    { "pattern": "\\b(airbnb|hotel|lodge|flight|flysafair|airlink|holiday)\\b", "category": "non_essential", "confidence": 0.7 },
-    { "pattern": "\\b(takealot|temu|amazon|mr price|zara|clothing|apparel)\\b", "category": "non_essential", "confidence": 0.68 },
-    { "pattern": "\\b(grocer|supermarket|food|butcher|fruit)\\b", "category": "non_essential", "confidence": 0.6 },
-    { "pattern": "\\b(cinema|theatre|bioscope|ticketpro|entertainment)\\b", "category": "non_essential", "confidence": 0.7 }
+    { "pattern": "\\b(investment|savings|notice deposit|fixed deposit|32 day|topup|top up)\\b", "category": "savings_transfer", "confidence": 0.7 }
   ]
 }

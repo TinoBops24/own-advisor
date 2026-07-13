@@ -4,10 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Chosen weights, not a standard.
 WEIGHTS = {
-    "income_stability": 0.25,
+    "disposable_income": 0.40,
     "time_horizon": 0.25,
-    "savings_capacity": 0.20,
-    "debt_ratio": 0.20,
+    "job_city_stability": 0.25,
     "risk_appetite": 0.10,
 }
 

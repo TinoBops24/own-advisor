@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import (
     Boolean,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -35,14 +36,30 @@ class SessionRow(Base):
     savings = Column(Numeric(12, 2), nullable=False)
     purchase_price = Column(Numeric(12, 2), nullable=False)
     monthly_living_expenses = Column(Numeric(12, 2), nullable=False, default=0)
-    existing_debt_repayment = Column(Numeric(12, 2), nullable=False, default=0)
+    current_housing_cost = Column(Numeric(12, 2), nullable=False, default=0)
+    living_arrangement = Column(String(30), nullable=False)
     location = Column(String(120), nullable=True)
-    job_city_stability = Column(SmallInteger, nullable=False)
+    job_city_stability = Column(Boolean, nullable=False)
     time_horizon = Column(Numeric(4, 1), nullable=False)
     max_rent_utilities = Column(Numeric(12, 2), nullable=False)
-    maintenance_buffer = Column(Boolean, nullable=False, default=False)
     risk_appetite = Column(SmallInteger, nullable=False)
+    # Period stated in the uploaded statement's header, when it stated one.
+    statement_period_start = Column(Date, nullable=True)
+    statement_period_end = Column(Date, nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=text("SYSUTCDATETIME()"))
+
+
+class DebtRow(Base):
+    __tablename__ = "debts"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(
+        UNIQUEIDENTIFIER, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    debt_type = Column(String(30), nullable=False)
+    monthly_repayment = Column(Numeric(12, 2), nullable=False)
+    remaining_months = Column(SmallInteger, nullable=True)
+    ongoing = Column(Boolean, nullable=False, default=False)
 
 
 class TransactionRow(Base):
@@ -56,6 +73,8 @@ class TransactionRow(Base):
     )
     description = Column(String(400), nullable=False)
     amount = Column(Numeric(12, 2), nullable=False)
+    txn_date = Column(Date, nullable=True)
+    is_credit = Column(Boolean, nullable=False, default=False)
     category = Column(String(30), nullable=False)
     confidence = Column(Numeric(4, 3), nullable=False)
     source_tier = Column(String(20), nullable=False)
@@ -72,8 +91,6 @@ class ScoringRow(Base):
     )
     verdict = Column(String(10), nullable=False)
     composite_score = Column(Numeric(5, 1), nullable=False)
-    # Longest value is moderate-high.
-    confidence_band = Column(String(20), nullable=False)
     factor_scores = Column(Text, nullable=False)
 
 

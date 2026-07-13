@@ -1,6 +1,7 @@
 // Back link and Continue button under every question.
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import Button from "@/components/ui/Button";
 
 interface QuestionnaireNavProps {
   onBack: () => void;
@@ -28,15 +29,13 @@ export default function QuestionnaireNav({
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
       </button>
-      <button
-        type="button"
+      <Button
         onClick={onContinue}
         disabled={!canContinue || busy}
-        className="flex min-h-11 items-center gap-2 rounded bg-primary px-6 py-2.5 font-semibold text-on-primary transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-surface disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant"
+        endIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
       >
         {busy ? "Saving…" : continueLabel}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

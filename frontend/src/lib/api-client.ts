@@ -5,20 +5,13 @@ import { SessionAnswers } from "./questions";
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type Verdict = "buy" | "rent" | "marginal";
-export type ConfidenceBand = "low" | "moderate" | "moderate-high" | "high";
-export type Category =
-  | "housing_cost"
-  | "transport"
-  | "debt_servicing"
-  | "non_essential"
-  | "savings_transfer"
-  | "uncategorised";
+export type RecommendationStrength = "low" | "moderate" | "moderate-high" | "high";
+export type DebtTenureClass = "none" | "short" | "medium" | "long";
 
 export interface FactorScores {
-  income_stability: number;
+  disposable_income: number;
   time_horizon: number;
-  savings_capacity: number;
-  debt_ratio: number;
+  job_city_stability: number;
   risk_appetite: number;
 }
 
@@ -34,36 +27,70 @@ export interface ScoringResult {
   session_id: string;
   verdict: Verdict;
   composite_score: number;
-  affordability_score: number;
-  confidence_band: ConfidenceBand;
+  recommendation_strength: RecommendationStrength;
+  affordability_gated: boolean;
   factor_scores: FactorScores;
   bond: BondFigures;
-  monthly_debt_service: number;
-  debt_service_ratio: number;
-  rent_vs_bond_gap: number;
+  maintenance_provision: number;
+  total_monthly_debt: number;
+  current_housing_cost: number;
+  target_rent: number;
+  declared_living_expenses: number;
+  effective_living_expenses: number;
+  declared_outflow: number;
+  observed_outflow: number | null;
+  unexplained_outflow: number;
+  statement_adjusted_expenses: boolean;
+  buy_money_left: number;
+  rent_money_left: number;
+  money_left_difference: number;
+  weighted_debt_tenure_months: number | null;
+  debt_tenure_classification: DebtTenureClass;
+  has_ongoing_debt: boolean;
+  statement_monthly_debt: number | null;
+  statement_debt_discrepancy: boolean;
 }
 
-export interface ClassifiedTransaction {
-  description: string;
-  amount: number;
-  category: Category;
-  confidence: number;
-  source_tier: string;
-  recurring?: boolean;
+export interface StatementProfile {
+  period_start: string | null;
+  period_end: string | null;
+  days_covered: number;
+  year_known: boolean;
+  truncated: boolean;
+  months_seen: number;
+  complete_months: number;
+  dated_share: number;
+  classified_share: number;
+  reliable: boolean;
+  outflow_in_period: number;
+  typical_total_outflow: number | null;
+  typical_living_spend: number | null;
+  typical_housing_spend: number | null;
+  typical_debt_spend: number | null;
+  typical_savings_transfers: number | null;
+  typical_unclassified_spend: number | null;
+}
+
+export interface ExplanationContent {
+  title: string;
+  summary: string;
+  key_reasons: string[];
+  next_step: string | null;
 }
 
 export interface ResultsResponse {
   session_id: string;
   scoring: ScoringResult | null;
-  explanation: string | null;
-  transactions: ClassifiedTransaction[] | null;
-  totals_by_category: Record<Category, number> | null;
+  explanation: ExplanationContent | null;
+  statement_profile: StatementProfile | null;
 }
 
 export interface ExplanationResponse {
   session_id: string;
+  // False when the LLM was unavailable and exact fallback copy was used. The
+  // content is worth showing either way.
   generated: boolean;
-  explanation: string;
+  explanation: ExplanationContent;
 }
 
 export class ApiError extends Error {
@@ -103,18 +130,22 @@ function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 export async function submitQuestionnaire(answers: SessionAnswers): Promise<string> {
-  // Assumption: the boolean Q6 toggle maps to the backend's 1-5 scale as
-  // 5 (fully settled) or 1 (likely to move). Flagged per the frontend brief.
   const payload = {
-    gross_monthly_income: answers.gross_monthly_income,
+    net_monthly_income: answers.net_monthly_income,
+    living_arrangement: answers.living_arrangement,
+    current_housing_cost: answers.current_housing_cost,
     liquid_savings: answers.liquid_savings,
     purchase_price: answers.purchase_price,
     monthly_living_expenses: answers.monthly_living_expenses,
-    existing_debt_repayment: answers.has_existing_debt ? answers.existing_debt_repayment : 0,
-    job_city_stability: answers.job_city_stability ? 5 : 1,
+    debts: answers.debts.map((debt) => ({
+      debt_type: debt.debt_type,
+      monthly_repayment: debt.monthly_repayment,
+      remaining_months: debt.remaining_months,
+      ongoing: debt.ongoing,
+    })),
+    job_city_stability: answers.job_city_stability,
     time_horizon_years: answers.time_horizon_years,
     max_rent_utilities: answers.max_rent_utilities,
-    maintenance_buffer: answers.maintenance_buffer ?? false,
     risk_appetite: answers.risk_appetite,
   };
   const out = await postJson<{ session_id: string }>("/questionnaire", payload);
