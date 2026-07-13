@@ -4,7 +4,7 @@ import React from "react";
 
 interface CardProps {
   title?: string;
-  desc?: string;
+  desc?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
   bodyClassName?: string;

@@ -34,7 +34,7 @@ export default function AnalysisProgress({ stages, percentComplete }: AnalysisPr
                 stage.status === "complete"
                   ? "bg-primary text-on-primary"
                   : stage.status === "active"
-                    ? "border-2 border-primary"
+                    ? "border-2 border-primary motion-safe:animate-pulse"
                     : "border-2 border-outline-variant"
               }`}
             >

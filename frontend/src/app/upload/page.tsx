@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import AppHeader from "@/components/layout/AppHeader";
 import FileDropzone from "@/components/upload/FileDropzone";
 import UploadHandlingNotice from "@/components/upload/UploadHandlingNotice";
@@ -75,6 +75,22 @@ export default function UploadPage() {
             </p>
           )}
 
+          {busy && (
+            <div
+              aria-live="polite"
+              className="mt-6 flex items-center gap-3 rounded-md border border-outline-variant bg-surface-container-low p-4"
+            >
+              <Loader2
+                className="h-5 w-5 shrink-0 text-primary motion-safe:animate-spin"
+                aria-hidden="true"
+              />
+              <p className="text-sm leading-6 text-on-surface-variant">
+                Reading your statement. Longer statements can take up to a minute, so hang tight:
+                the page is still working and will move on by itself.
+              </p>
+            </div>
+          )}
+
           <div className="mt-8 flex items-center justify-between">
             <button
               type="button"
@@ -90,7 +106,11 @@ export default function UploadPage() {
               disabled={busy}
               endIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
             >
-              {busy ? "Uploading…" : state.uploadedFile ? "Analyse" : "Analyse without statement"}
+              {busy
+                ? "Reading statement…"
+                : state.uploadedFile
+                  ? "Analyse"
+                  : "Analyse without statement"}
             </Button>
           </div>
         </div>

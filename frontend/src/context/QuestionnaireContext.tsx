@@ -22,7 +22,8 @@ type QuestionnaireAction =
   | { type: "PREVIOUS_QUESTION" }
   | { type: "SET_FILE"; file: File | null }
   | { type: "SET_SESSION_ID"; sessionId: string }
-  | { type: "SET_EXPLANATION"; explanation: ExplanationContent };
+  | { type: "SET_EXPLANATION"; explanation: ExplanationContent }
+  | { type: "RESET" };
 
 const INITIAL_STATE: QuestionnaireState = {
   currentStep: 1,
@@ -55,6 +56,8 @@ function reducer(state: QuestionnaireState, action: QuestionnaireAction): Questi
       return { ...state, sessionId: action.sessionId };
     case "SET_EXPLANATION":
       return { ...state, explanation: action.explanation };
+    case "RESET":
+      return INITIAL_STATE;
   }
 }
 
