@@ -7,7 +7,7 @@ from app.config import settings
 from app.deps import get_db
 from app.models.scoring import ExplainRequest, ExplanationResponse
 from app.services import session_service
-from app.services.api_client import LLMClient
+from app.services.api_client import LLMClient, build_fallback_explanation
 
 router = APIRouter(tags=["explain"])
 
@@ -20,16 +20,21 @@ async def explain(payload: ExplainRequest, db: Session = Depends(get_db)):
     if not session_service.has_scoring(db, payload.session_id):
         raise HTTPException(status_code=409, detail="session has not been scored yet")
 
+    questionnaire = session_service.questionnaire_from_row(db, row)
     scoring = session_service.compute_for_session(db, row)
-    text = await LLMClient().explain(scoring)
-    if text is None:
-        # No text if LLM fails.
+
+    content = await LLMClient().explain(scoring, questionnaire)
+    if content is None:
+        # The LLM is optional. Exact, deterministic copy is still useful, so the
+        # page never has to render an empty card.
         return ExplanationResponse(
-            session_id=payload.session_id, generated=False, explanation=""
+            session_id=payload.session_id,
+            generated=False,
+            explanation=build_fallback_explanation(scoring, questionnaire),
         )
     return ExplanationResponse(
         session_id=payload.session_id,
         generated=True,
-        explanation=text,
+        explanation=content,
         provider=settings.llm_provider,
     )

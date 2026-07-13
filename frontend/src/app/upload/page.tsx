@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import AppHeader from "@/components/layout/AppHeader";
 import FileDropzone from "@/components/upload/FileDropzone";
 import UploadHandlingNotice from "@/components/upload/UploadHandlingNotice";
+import Button from "@/components/ui/Button";
 import { useQuestionnaire } from "@/context/QuestionnaireContext";
 import { ApiError, uploadStatement } from "@/lib/api-client";
 import { TOTAL_QUESTIONS } from "@/lib/questions";
@@ -55,8 +56,8 @@ export default function UploadPage() {
           </p>
           <h1 className="mt-2 text-display-lg-mobile text-on-surface">Add a bank statement</h1>
           <p className="mt-3 text-body-lg text-on-surface-variant">
-            We read it to classify your spending — housing, transport, debt and savings — so your
-            recommendation reflects how you actually live. This step is optional.
+            We classify statement-period spending and flag possible undeclared debt. Your answers,
+            not the statement total, remain authoritative. This step is optional.
           </p>
 
           <div className="mt-8 flex flex-col gap-6">
@@ -84,15 +85,13 @@ export default function UploadPage() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </button>
-            <button
-              type="button"
+            <Button
               onClick={analyse}
               disabled={busy}
-              className="flex min-h-11 items-center gap-2 rounded bg-primary px-6 py-2.5 font-semibold text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-surface disabled:cursor-not-allowed disabled:opacity-60"
+              endIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
             >
               {busy ? "Uploading…" : state.uploadedFile ? "Analyse" : "Analyse without statement"}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         </div>
       </main>

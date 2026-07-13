@@ -7,19 +7,21 @@ import { useRouter } from "next/navigation";
 import AppHeader from "@/components/layout/AppHeader";
 import QuestionScreen from "@/components/questionnaire/QuestionScreen";
 import CurrencyInput from "@/components/questionnaire/CurrencyInput";
+import DebtEditor from "@/components/questionnaire/DebtEditor";
+import LivingArrangementSelector from "@/components/questionnaire/LivingArrangementSelector";
 import RiskSelector from "@/components/questionnaire/RiskSelector";
-import ToggleWithConditionalInput, {
-  YesNoToggle,
-} from "@/components/questionnaire/ToggleWithConditionalInput";
+import YesNoToggle from "@/components/questionnaire/YesNoToggle";
 import { useQuestionnaire } from "@/context/QuestionnaireContext";
 import {
   QuestionDef,
   RISK_OPTIONS,
   SessionAnswers,
   TOTAL_QUESTIONS,
+  headlineFor,
   questionByIndex,
   questionIndexWithinStep,
   questionsInStep,
+  subtextFor,
 } from "@/lib/questions";
 import { isAnswerValid } from "@/lib/validation";
 import { ApiError, submitQuestionnaire } from "@/lib/api-client";
@@ -63,18 +65,15 @@ function QuestionField({
           label={question.inputLabel}
         />
       );
-    case "toggle-conditional":
+    case "living-arrangement":
       return (
-        <ToggleWithConditionalInput
-          hasValue={answers.has_existing_debt}
-          onToggle={(value) => setAnswer("has_existing_debt", value)}
-          amount={answers.existing_debt_repayment}
-          onAmountChange={(value) => setAnswer("existing_debt_repayment", value)}
-          toggleLabel={question.inputLabel}
-          amountLabel="MONTHLY REPAYMENT (ZAR)"
-          amountSuffix="/ month"
+        <LivingArrangementSelector
+          value={answers.living_arrangement}
+          onChange={(value) => setAnswer("living_arrangement", value)}
         />
       );
+    case "debts":
+      return <DebtEditor debts={answers.debts} onChange={(value) => setAnswer("debts", value)} />;
     case "risk":
       return (
         <RiskSelector
@@ -150,8 +149,8 @@ export default function AssessmentPage({
         questionsInStep={questionsInStep(question.step)}
       />
       <QuestionScreen
-        headline={question.headline}
-        subtext={question.subtext}
+        headline={headlineFor(question, state.answers)}
+        subtext={subtextFor(question, state.answers)}
         whyWeAsk={question.whyWeAsk}
         onBack={goBack}
         onContinue={goContinue}

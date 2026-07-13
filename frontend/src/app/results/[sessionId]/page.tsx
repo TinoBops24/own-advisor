@@ -1,181 +1,27 @@
 "use client";
-
-// The dashboard. Fetches the assembled result and composes the
-// results building blocks into the final layout.
-
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import AppHeader from "@/components/layout/AppHeader";
 import RecommendationCard from "@/components/results/RecommendationCard";
-import AffordabilityGauge from "@/components/results/AffordabilityGauge";
 import MetricStrip, { Metric } from "@/components/results/MetricStrip";
-import SavingsCard from "@/components/results/SavingsCard";
+import StatementInsights from "@/components/results/StatementInsights";
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
 import { useQuestionnaire } from "@/context/QuestionnaireContext";
-import { Category, ResultsResponse, explain, getResults } from "@/lib/api-client";
-
-function rand(value: number): string {
-  return `R ${String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`;
-}
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  housing_cost: "Housing",
-  transport: "Transport",
-  debt_servicing: "Debt repayments",
-  non_essential: "Day-to-day & lifestyle",
-  savings_transfer: "Savings & investments",
-  uncategorised: "Uncategorised",
-};
-
+import { ExplanationContent, ResultsResponse, ScoringResult, explain, getResults } from "@/lib/api-client";
+function rand(value: number): string { const amount = String(Math.round(Math.abs(value))).replace(/\B(?=(\d{3})+(?!\d))/g, " "); return value < 0 ? `−R ${amount}` : `R ${amount}`; }
+function debtTenureLabel(scoring: ScoringResult): string { const ongoing = scoring.has_ongoing_debt ? " + ongoing debt" : ""; if (scoring.weighted_debt_tenure_months === null) return scoring.has_ongoing_debt ? "Ongoing" : "No debt"; return `${scoring.debt_tenure_classification} · ${Math.round(scoring.weighted_debt_tenure_months)} months${ongoing}`; }
 export default function ResultsPage({ params }: { params: Promise<{ sessionId: string }> }) {
-  const { sessionId } = use(params);
-  const { state, dispatch } = useQuestionnaire();
-  const [data, setData] = useState<ResultsResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [explanation, setExplanation] = useState<string | null>(state.explanation);
-
-  useEffect(() => {
-    getResults(sessionId)
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
-  }, [sessionId]);
-
-  // The prose is not persisted server-side. If it is missing from memory
-  // (page refresh), ask for it once after the scoring has loaded.
-  useEffect(() => {
-    if (explanation === null && data?.scoring) {
-      explain(sessionId)
-        .then((reply) => {
-          if (reply.generated) {
-            setExplanation(reply.explanation);
-            dispatch({ type: "SET_EXPLANATION", explanation: reply.explanation });
-          }
-        })
-        .catch(() => {
-          // The numeric result stands on its own.
-        });
-    }
-  }, [explanation, data, sessionId, dispatch]);
-
-  if (error !== null) {
-    return (
-      <>
-        <AppHeader />
-        <main className="mx-auto max-w-xl px-5 py-16 text-center">
-          <h1 className="text-headline-md text-on-surface">This result is not available</h1>
-          <p className="mt-3 text-on-surface-variant">
-            {error} Results are kept for 24 hours only.
-          </p>
-          <Link
-            href="/"
-            className="mt-6 inline-block rounded bg-primary px-6 py-3 font-semibold text-on-primary"
-          >
-            Start a new assessment
-          </Link>
-        </main>
-      </>
-    );
-  }
-
-  if (data === null) {
-    return (
-      <>
-        <AppHeader />
-        <main className="px-5 py-16 text-center text-on-surface-variant">Loading your result…</main>
-      </>
-    );
-  }
-
-  const scoring = data.scoring;
-  if (scoring === null) {
-    return (
-      <>
-        <AppHeader />
-        <main className="mx-auto max-w-xl px-5 py-16 text-center">
-          <h1 className="text-headline-md text-on-surface">This session has no score yet</h1>
-          <Link
-            href="/"
-            className="mt-6 inline-block rounded bg-primary px-6 py-3 font-semibold text-on-primary"
-          >
-            Start a new assessment
-          </Link>
-        </main>
-      </>
-    );
-  }
-
-  const bondMetrics: Metric[] = [
-    { label: "Monthly bond repayment", value: rand(scoring.bond.monthly_payment) },
-    { label: "Deposit", value: rand(scoring.bond.deposit) },
-    { label: "Bond amount", value: rand(scoring.bond.principal) },
-    { label: "Interest rate", value: `${scoring.bond.annual_rate}%` },
-    { label: "Term", value: `${scoring.bond.term_years} years` },
-    { label: "Total monthly debt service", value: rand(scoring.monthly_debt_service) },
-    {
-      label: "Debt service share of income",
-      value: `${Math.round(scoring.debt_service_ratio * 100)}%`,
-    },
-    {
-      label: scoring.rent_vs_bond_gap >= 0 ? "Bond costs more than your rent budget by" : "Bond costs less than your rent budget by",
-      value: rand(Math.abs(scoring.rent_vs_bond_gap)),
-    },
-  ];
-
-  const spendingMetrics: Metric[] =
-    data.totals_by_category === null
-      ? []
-      : (Object.entries(data.totals_by_category) as [Category, number][])
-          .filter(([, total]) => total > 0)
-          .map(([category, total]) => ({
-            label: CATEGORY_LABELS[category],
-            value: rand(total),
-          }));
-
-  return (
-    <>
-      <AppHeader />
-      <main className="min-h-[calc(100vh-4rem)] bg-surface-dim px-5 py-10">
-        <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-12">
-          <div className="flex flex-col gap-6 md:col-span-7">
-            <RecommendationCard
-              verdict={scoring.verdict}
-              compositeScore={scoring.composite_score}
-              confidenceBand={scoring.confidence_band}
-              factorScores={scoring.factor_scores}
-            />
-            <section className="rounded-lg bg-surface-container p-6 shadow-card">
-              <h2 className="font-mono text-label-caps uppercase text-on-surface-variant">
-                What this means
-              </h2>
-              <p className="mt-3 leading-7 text-on-surface">
-                {explanation ??
-                  "The plain-English explanation is not available right now. The verdict above is fully determined by the numbers on this page."}
-              </p>
-            </section>
-            <MetricStrip title="The numbers" items={bondMetrics} />
-          </div>
-          <div className="flex flex-col gap-6 md:col-span-5">
-            <section className="rounded-lg bg-surface-container p-6 shadow-card">
-              <h2 className="font-mono text-label-caps uppercase text-on-surface-variant">
-                Affordability
-              </h2>
-              <div className="mt-4">
-                <AffordabilityGauge score={scoring.affordability_score} />
-              </div>
-              <p className="mt-3 text-center text-sm text-on-surface-variant">
-                Share of income left after debt service
-              </p>
-            </section>
-            <SavingsCard
-              label="Deposit saved"
-              value={rand(scoring.bond.deposit)}
-              note="Every rand here shrinks the bond and its interest."
-            />
-            {spendingMetrics.length > 0 && (
-              <MetricStrip title="Your spending, classified" items={spendingMetrics} />
-            )}
-          </div>
-        </div>
-      </main>
-    </>
-  );
+ const { sessionId } = use(params); const { state, dispatch } = useQuestionnaire(); const [data,setData]=useState<ResultsResponse|null>(null); const [error,setError]=useState<string|null>(null); const [explanation,setExplanation]=useState<ExplanationContent|null>(state.explanation);
+ useEffect(()=>{getResults(sessionId).then(setData).catch((e:Error)=>setError(e.message));},[sessionId]);
+ // The endpoint returns exact fallback copy when the LLM is down, so the content
+ // is shown whether or not it was generated.
+ useEffect(()=>{if(explanation===null&&data?.scoring) explain(sessionId).then(reply=>{setExplanation(reply.explanation);dispatch({type:"SET_EXPLANATION",explanation:reply.explanation});}).catch(()=>{});},[explanation,data,sessionId,dispatch]);
+ if(error) return <><AppHeader/><main className="mx-auto max-w-xl px-5 py-16 text-center"><h1 className="text-headline-md text-on-surface">This result is not available</h1><p className="mt-3 text-on-surface-variant">{error} Results are kept for 24 hours only.</p><Link href="/" className="mt-6 inline-block"><Button>Start a new assessment</Button></Link></main></>;
+ if(!data) return <><AppHeader/><main className="px-5 py-16 text-center text-on-surface-variant">Loading your result…</main></>;
+ const scoring=data.scoring; if(!scoring) return <><AppHeader/><main className="mx-auto max-w-xl px-5 py-16 text-center"><h1 className="text-headline-md text-on-surface">This session has no score yet</h1><Link href="/" className="mt-6 inline-block"><Button>Start a new assessment</Button></Link></main></>;
+ const purchasePrice=scoring.bond.principal+scoring.bond.deposit;
+ const bondMetrics:Metric[]=[{label:"Monthly bond repayment",value:rand(scoring.bond.monthly_payment)},{label:"Purchase price",value:rand(purchasePrice)},{label:"Deposit",value:rand(scoring.bond.deposit)},{label:"Bond amount (price less deposit)",value:rand(scoring.bond.principal)},{label:"Interest rate",value:`${scoring.bond.annual_rate}%`},{label:"Term",value:`${scoring.bond.term_years} years`},{label:"Monthly maintenance provision",value:rand(scoring.maintenance_provision)},{label:"Monthly debt (declared or statement)",value:rand(scoring.total_monthly_debt)},{label:"Monthly living costs (declared or statement)",value:rand(scoring.effective_living_expenses)},{label:"Debt tenure",value:debtTenureLabel(scoring)}];
+ const cashFlowMetrics:Metric[]=[{label:"Estimated monthly money left if buying",value:rand(scoring.buy_money_left)},{label:"Estimated monthly money left if renting",value:rand(scoring.rent_money_left)},{label:scoring.money_left_difference>=0?"Buying leaves more each month by":"Renting leaves more each month by",value:rand(Math.abs(scoring.money_left_difference))}];
+ return <><AppHeader/><main className="min-h-[calc(100vh-4rem)] bg-surface-dim px-5 py-10"><div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-12"><div className="flex flex-col gap-6 md:col-span-7"><RecommendationCard verdict={scoring.verdict} compositeScore={scoring.composite_score} recommendationStrength={scoring.recommendation_strength} factorScores={scoring.factor_scores}/>{scoring.affordability_gated&&<aside className="rounded-lg border border-tertiary bg-tertiary-container/30 p-5 text-on-surface">{scoring.verdict==="rent"?"Low disposable income and a materially cheaper rent were decisive here, so the recommendation is rent rather than a closer call.":"Other factors favoured buying, but buying is not clearly affordable on these numbers, so the recommendation was held back from a buy."}</aside>}<Card title={explanation?.title ?? "What this means"}>{explanation ? <div className="space-y-4"><p className="leading-7 text-on-surface">{explanation.summary}</p>{explanation.key_reasons.length > 0 && <ul className="space-y-2">{explanation.key_reasons.map((reason) => <li key={reason} className="flex gap-2 leading-7 text-on-surface"><span aria-hidden className="text-on-surface-variant">•</span><span>{reason}</span></li>)}</ul>}{explanation.next_step && <p className="border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">{explanation.next_step}</p>}</div> : <p className="leading-7 text-on-surface-variant">Loading the explanation…</p>}</Card><MetricStrip title="The numbers" items={bondMetrics}/></div><div className="flex flex-col gap-6 md:col-span-5"><MetricStrip title="Monthly cash-flow comparison" items={cashFlowMetrics}/>{data.statement_profile&&<StatementInsights profile={data.statement_profile} scoring={scoring}/>}<aside className="rounded-lg bg-surface-container-low p-5 text-sm leading-6 text-on-surface-variant">The buying estimate includes a minimum maintenance provision of 1% of the purchase price per year. Property-specific rates, levies, insurance and utilities may require additional budgeting.</aside></div></div></main></>;
 }

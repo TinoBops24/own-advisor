@@ -6,29 +6,30 @@ export function isAnswerValid(question: QuestionDef, answers: SessionAnswers): b
   switch (question.type) {
     case "currency": {
       const value = answers[question.field];
-      return typeof value === "number" && value > 0;
+      return typeof value === "number" && (question.allowZero ? value >= 0 : value > 0);
     }
     case "years": {
       const value = answers[question.field];
       return typeof value === "number" && value >= 0 && value <= 50;
     }
-    case "toggle": {
+    case "toggle":
       return typeof answers[question.field] === "boolean";
-    }
-    case "toggle-conditional": {
-      // Yes needs an amount. No is complete on its own.
-      if (answers.has_existing_debt === false) return true;
-      if (answers.has_existing_debt === true) {
-        return (
-          typeof answers.existing_debt_repayment === "number" &&
-          answers.existing_debt_repayment > 0
-        );
-      }
-      return false;
-    }
     case "risk": {
       const value = answers[question.field];
       return typeof value === "number" && value >= 1 && value <= 5;
     }
+    case "living-arrangement":
+      return answers.living_arrangement !== null;
+    case "debts":
+      return answers.debts.every(
+        (debt) =>
+          typeof debt.monthly_repayment === "number" &&
+          debt.monthly_repayment > 0 &&
+          (debt.ongoing ||
+            (typeof debt.remaining_months === "number" &&
+              Number.isInteger(debt.remaining_months) &&
+              debt.remaining_months > 0 &&
+              debt.remaining_months <= 600)),
+      );
   }
 }

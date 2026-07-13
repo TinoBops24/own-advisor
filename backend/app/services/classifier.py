@@ -133,8 +133,10 @@ async def classify_batch(
 
 
 def totals_by_category(transactions: list[ClassifiedTransaction]) -> dict[Category, float]:
-    # Stable chart totals.
+    # Stable chart totals. Credits are money in, not spending.
     totals = {category: 0.0 for category in Category}
     for txn in transactions:
+        if txn.is_credit:
+            continue
         totals[txn.category] += abs(txn.amount)
     return {category: round(total, 2) for category, total in totals.items()}

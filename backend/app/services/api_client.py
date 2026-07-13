@@ -1,5 +1,5 @@
 # LLM client.
-# Returns None on failure.
+# Returns None on failure. The deterministic calculation never depends on it.
 
 import asyncio
 import json
@@ -11,7 +11,8 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
-from app.models.scoring import ScoringResult
+from app.models.questionnaire import QuestionnaireCreate
+from app.models.scoring import ExplanationContent, ScoringResult, Verdict
 from app.models.transaction import Category
 
 logger = logging.getLogger(__name__)
@@ -35,25 +36,129 @@ Category meanings:
 - housing_cost: rent, levies, municipal rates, water, electricity
 - transport: fuel, ride hailing, tolls, public transport
 - debt_servicing: loan, bond or vehicle finance repayments, credit card payments, finance charges
-- non_essential: dining, retail, subscriptions, entertainment, travel, groceries
+- essential_living: groceries, supermarkets, pharmacy, basic food and health
+- non_essential: dining, takeaways, retail, subscriptions, telecoms, entertainment, travel
 - savings_transfer: investments, brokerage, crypto, savings deposits
 - uncategorised: cannot tell"""
 
-EXPLAIN_PROMPT = """You are explaining a buy-versus-rent assessment to a South African user.
+EXPLAIN_PROMPT = """Write a short explanation of a calculated buy-or-rent result for a South African first-time home buyer.
 
-The verdict below was computed by a deterministic scoring engine. Do not
-change it, do not add figures of your own, and do not give advice beyond
-narrating these numbers.
+The calculation is final. Do not change the recommendation, invent figures, predict property growth, discuss products, or imply loan approval.
 
-Verdict: {verdict}
-Composite score: {composite} out of 100 (above 55 means buy, below 45 means rent, between is marginal)
-Factor scores out of 100: {factors}
-Estimated monthly bond payment: R{payment:,.2f} at {rate}% over {term} years
-Deposit: R{deposit:,.2f} on a purchase price of R{price:,.2f}
-Total monthly debt service: R{debt:,.2f} ({ratio:.0%} of gross income)
-Bond payment minus stated rent budget: R{gap:,.2f}
+Use direct, ordinary language. Explain the financial consequence before the scoring mechanics. Do not use the terms composite score, factor score, threshold, affordability gate, disposable income score, verdict, or risk appetite. Avoid filler, motivational language, metaphors, and repeated conclusions.
 
-Write one short paragraph, at most 120 words, explaining the verdict in plain English."""
+Return ONLY valid JSON in this exact shape:
+{{"summary": "one or two short sentences", "key_reasons": ["reason one", "reason two"]}}
+
+Rules:
+- summary: at most 45 words; state what the result means once.
+- key_reasons: two or three items; at most 30 words each; lead with the monthly buying-versus-renting comparison.
+- Use the supplied rounded rand amounts exactly.
+- Mention the bank statement only if it changed an input or exposed undeclared debt.
+- Mention personal stability or planned stay only when it helps explain the result.
+- If both options are short each month, say neither currently fits the budget.
+- Do not use markdown.
+
+Calculated result:
+- Recommendation: {verdict}
+- Required heading, supplied separately by the application: {title}
+- Buying monthly position: {buy_position}
+- Renting monthly position: {rent_position}
+- Monthly cash-flow advantage: {advantage}
+- Estimated bond repayment: {payment}
+- Estimated maintenance allowance: {maintenance}
+- Purchase price: {price}
+- Deposit: {deposit}
+- Monthly debt used: {debt}
+- Monthly living costs used: {living}
+- Planned stay: {years:g} years
+- Expects stable work and location: {stable}
+- Comfort with financial uncertainty: {risk} out of 5
+- Statement changed living costs: {living_adjusted}
+- Additional monthly outflow included from statement: {unexplained}
+- Statement exposed undeclared debt: {debt_discrepancy}
+- Affordability rather than the blended score determined the result: {gated}
+"""
+
+
+def _rand(value: float) -> str:
+    return f"R {abs(round(value)):,}".replace(",", " ")
+
+
+def _cash_position(value: float) -> str:
+    if value < 0:
+        return f"short by {_rand(value)}"
+    return f"{_rand(value)} left"
+
+
+def _explanation_title(verdict: Verdict) -> str:
+    if verdict is Verdict.buy:
+        return "Why buying fits your numbers"
+    if verdict is Verdict.rent:
+        return "Why renting fits your numbers"
+    return "Why this is a close call"
+
+
+def _time_horizon_reason(years: float) -> str:
+    if years < 3:
+        return "You plan to stay for less than three years, leaving less time to recover the upfront costs of buying."
+    if years < 6:
+        return "Your planned stay of three to six years does not strongly favour buying or renting."
+    return "You plan to stay for at least six years, giving you more time to spread the upfront costs of buying."
+
+
+def build_fallback_explanation(
+    result: ScoringResult, questionnaire: QuestionnaireCreate
+) -> object:
+    """Build useful, exact copy when the optional LLM is unavailable."""
+
+    comparison = (
+        f"Buying would leave you {_cash_position(result.buy_money_left)}; "
+        f"renting would leave you {_cash_position(result.rent_money_left)}."
+    )
+
+    if result.buy_money_left < 0 and result.rent_money_left < 0:
+        summary = "Neither option currently fits within the monthly budget you entered."
+        next_step = "Check a lower purchase price and rent amount before comparing the two options again."
+    elif result.verdict is Verdict.rent:
+        summary = (
+            "Monthly affordability outweighs the longer-term factors that support buying."
+            if result.affordability_gated
+            else "Renting is the better fit for your current monthly budget."
+        )
+        next_step = "Check a lower purchase price or larger deposit before reconsidering buying."
+    elif result.verdict is Verdict.buy:
+        summary = "The estimated cost of buying fits your budget and the longer-term plans you entered."
+        next_step = "Check rates, levies and insurance before treating the estimated monthly amount as complete."
+    else:
+        summary = "The figures do not support a firm choice between buying and renting."
+        next_step = "Compare a lower purchase price and rent target to create a clearer monthly buffer."
+
+    reasons = [comparison]
+    if result.statement_adjusted_expenses:
+        reasons.append(
+            f"Your statement showed {_rand(result.unexplained_outflow)} more leaving each month than you declared, so that amount was included in living costs."
+        )
+    elif result.statement_debt_discrepancy:
+        reasons.append(
+            "Your statement appears to include debt repayments that were not entered in the questionnaire."
+        )
+    else:
+        reasons.append(_time_horizon_reason(questionnaire.time_horizon_years))
+
+    if len(reasons) < 3:
+        reasons.append(
+            "Stable work and location support a longer-term purchase."
+            if questionnaire.job_city_stability
+            else "Uncertainty about work or location makes a long-term purchase harder to commit to."
+        )
+
+    return ExplanationContent(
+        title=_explanation_title(result.verdict),
+        summary=summary,
+        key_reasons=reasons,
+        next_step=next_step,
+    )
 
 
 class CategoryReply(BaseModel):
@@ -89,6 +194,17 @@ def _text_from_response(data: dict) -> str | None:
     return None
 
 
+def _json_object(text: str) -> dict | None:
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    if match is None:
+        return None
+    try:
+        value = json.loads(match.group(0))
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
 class LLMClient:
     def __init__(self) -> None:
         self.calls_made = 0
@@ -121,7 +237,9 @@ class LLMClient:
                 logger.info("llm call %d ok (provider=%s)", self.calls_made, settings.llm_provider)
                 return _text_from_response(response.json())
 
-            if response.status_code == 429 or response.status_code >= 500:
+            # 422 from Cohere is a transient "no valid response"; the same
+            # input usually succeeds on a retry, so treat it like a rate limit.
+            if response.status_code in (422, 429) or response.status_code >= 500:
                 await asyncio.sleep(_retry_delay(response, attempt))
                 continue
 
@@ -134,28 +252,79 @@ class LLMClient:
         text = await self._chat(CLASSIFY_PROMPT.format(description=description, taxonomy=TAXONOMY))
         if text is None:
             return None
-        match = re.search(r"\{.*\}", text, re.DOTALL)
-        if match is None:
+        data = _json_object(text)
+        if data is None:
             return None
         try:
-            return CategoryReply.model_validate(json.loads(match.group(0)))
-        except (json.JSONDecodeError, ValidationError):
+            return CategoryReply.model_validate(data)
+        except ValidationError:
             return None
 
-    async def explain(self, result: ScoringResult) -> str | None:
-        # Explain the stored score.
+    async def explain(
+        self, result: ScoringResult, questionnaire: QuestionnaireCreate
+    ) -> ExplanationContent | None:
+        difference = result.money_left_difference
+        advantage = (
+            f"buying leaves {_rand(difference)} more each month"
+            if difference >= 0
+            else f"renting leaves {_rand(difference)} more each month"
+        )
         prompt = EXPLAIN_PROMPT.format(
             verdict=result.verdict.value,
-            composite=result.composite_score,
-            factors=result.factor_scores.model_dump(),
-            payment=result.bond.monthly_payment,
-            rate=result.bond.annual_rate,
-            term=result.bond.term_years,
-            deposit=result.bond.deposit,
-            price=result.bond.deposit + result.bond.principal,
-            debt=result.monthly_debt_service,
-            ratio=result.debt_service_ratio,
-            gap=result.rent_vs_bond_gap,
+            title=_explanation_title(result.verdict),
+            buy_position=_cash_position(result.buy_money_left),
+            rent_position=_cash_position(result.rent_money_left),
+            advantage=advantage,
+            payment=_rand(result.bond.monthly_payment),
+            maintenance=_rand(result.maintenance_provision),
+            price=_rand(result.bond.deposit + result.bond.principal),
+            deposit=_rand(result.bond.deposit),
+            debt=_rand(result.total_monthly_debt),
+            living=_rand(result.effective_living_expenses),
+            years=questionnaire.time_horizon_years,
+            stable="yes" if questionnaire.job_city_stability else "no",
+            risk=questionnaire.risk_appetite,
+            living_adjusted="yes" if result.statement_adjusted_expenses else "no",
+            unexplained=_rand(result.unexplained_outflow),
+            debt_discrepancy="yes" if result.statement_debt_discrepancy else "no",
+            gated="yes" if result.affordability_gated else "no",
         )
         text = await self._chat(prompt)
-        return text.strip() if text else None
+        if text is None:
+            return None
+        data = _json_object(text)
+        if data is None:
+            return None
+        model_copy = " ".join([str(data.get("summary", "")), *map(str, data.get("key_reasons", []))])
+        allowed_amounts = {
+            _rand(result.buy_money_left),
+            _rand(result.rent_money_left),
+            _rand(result.money_left_difference),
+            _rand(result.bond.monthly_payment),
+            _rand(result.maintenance_provision),
+            _rand(result.bond.deposit + result.bond.principal),
+            _rand(result.bond.deposit),
+            _rand(result.total_monthly_debt),
+            _rand(result.effective_living_expenses),
+            _rand(result.unexplained_outflow),
+        }
+        mentioned_amounts = re.findall(r"R\s+\d[\d ]*", model_copy)
+        if any(amount.rstrip() not in allowed_amounts for amount in mentioned_amounts):
+            return None
+        summary = str(data.get("summary", "")).strip()
+        reasons = [
+            str(reason).strip() for reason in data.get("key_reasons", []) if str(reason).strip()
+        ]
+        if not summary or not reasons:
+            return None
+
+        # The heading and the next step stay application-controlled: the model
+        # only supplies the summary and the reasons, so it cannot invent a
+        # verdict heading or push an action of its own.
+        deterministic = build_fallback_explanation(result, questionnaire)
+        return ExplanationContent(
+            title=deterministic.title,
+            summary=summary,
+            key_reasons=reasons,
+            next_step=deterministic.next_step,
+        )

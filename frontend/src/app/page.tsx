@@ -3,13 +3,21 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import AppHeader from "@/components/layout/AppHeader";
-import AffordabilityGauge from "@/components/results/AffordabilityGauge";
 import FactorStatBar from "@/components/results/FactorStatBar";
 
 export default function LandingPage() {
   return (
     <>
-      <AppHeader />
+      <AppHeader
+        action={
+          <Link
+            href="/assessment/1"
+            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:opacity-90"
+          >
+            Get Started
+          </Link>
+        }
+      />
       <main className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-12 md:grid-cols-2 md:px-8 md:py-20">
         <div>
           <h1 className="text-display-lg-mobile text-on-surface md:text-display-lg">
@@ -40,8 +48,10 @@ export default function LandingPage() {
           </aside>
         </div>
 
-        <div aria-hidden="true" className="hidden flex-col gap-6 md:flex">
-          <div className="rounded-lg bg-surface-container p-6 shadow-card">
+        <div aria-hidden="true" className="relative hidden md:block">
+          <div className="pointer-events-none absolute inset-2 rounded-[3rem] bg-primary/25 blur-[70px]" />
+          <div className="relative flex flex-col gap-6">
+          <div className="rounded-lg bg-surface p-6 shadow-card">
             <p className="font-mono text-label-caps uppercase text-on-surface-variant">
               Your recommendation
             </p>
@@ -51,22 +61,28 @@ export default function LandingPage() {
               </span>
               <div>
                 <p className="text-data-lg font-sans font-bold text-on-surface">Buy</p>
-                <p className="text-sm text-on-surface-variant">score 72 / 100 · moderate-high confidence</p>
+                <p className="text-sm text-on-surface-variant">score 72 / 100 · moderate-high recommendation strength</p>
               </div>
             </div>
             <div className="mt-6 flex flex-col gap-4">
-              <FactorStatBar label="Income stability" score={82} />
+              <FactorStatBar label="Disposable income" score={82} />
               <FactorStatBar label="Time horizon" score={88} />
-              <FactorStatBar label="Risk appetite" score={61} />
+              <FactorStatBar label="Job & city stability" score={100} />
             </div>
           </div>
-          <div className="w-64 rounded-lg bg-surface-container p-6 shadow-card">
+          <div className="w-80 rounded-lg bg-surface p-6 shadow-card">
             <p className="font-mono text-label-caps uppercase text-on-surface-variant">
-              Affordability
+              Monthly money left
             </p>
-            <div className="mt-4">
-              <AffordabilityGauge score={88} />
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-on-surface-variant">If buying</span>
+              <span className="font-mono text-data-md text-on-surface">R 8 200</span>
             </div>
+            <div className="mt-3 flex items-center justify-between border-t border-outline-variant/60 pt-3">
+              <span className="text-on-surface-variant">If renting</span>
+              <span className="font-mono text-data-md text-on-surface">R 10 400</span>
+            </div>
+          </div>
           </div>
         </div>
       </main>

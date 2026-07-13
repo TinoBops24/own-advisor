@@ -1,49 +1,91 @@
 // Static questionnaire content. Only typed answers are ever persisted.
 
+export type LivingArrangement = "renting" | "paying_mortgage" | "own_outright";
+export type DebtType =
+  | "vehicle_finance"
+  | "personal_loan"
+  | "credit_card"
+  | "retail_account"
+  | "student_loan"
+  | "existing_home_loan"
+  | "other";
+
+export interface DebtAnswer {
+  id: string;
+  debt_type: DebtType;
+  monthly_repayment: number | null;
+  remaining_months: number | null;
+  ongoing: boolean;
+}
+
 export interface SessionAnswers {
-  gross_monthly_income: number | null;
+  net_monthly_income: number | null;
+  living_arrangement: LivingArrangement | null;
+  current_housing_cost: number | null;
   liquid_savings: number | null;
   purchase_price: number | null;
   monthly_living_expenses: number | null;
-  has_existing_debt: boolean | null;
-  existing_debt_repayment: number | null;
-  // Assumption: Q6 built as a boolean toggle (no wireframe precedent).
-  // Maps to the backend's 1-5 job_city_stability in api-client.ts.
+  debts: DebtAnswer[];
   job_city_stability: boolean | null;
   time_horizon_years: number | null;
   max_rent_utilities: number | null;
-  // Assumption: Q9 built as a boolean toggle (no wireframe precedent).
-  maintenance_buffer: boolean | null;
   risk_appetite: number | null;
 }
 
 export const EMPTY_ANSWERS: SessionAnswers = {
-  gross_monthly_income: null,
+  net_monthly_income: null,
+  living_arrangement: null,
+  current_housing_cost: null,
   liquid_savings: null,
   purchase_price: null,
   monthly_living_expenses: null,
-  has_existing_debt: null,
-  existing_debt_repayment: null,
+  debts: [],
   job_city_stability: null,
   time_horizon_years: null,
   max_rent_utilities: null,
-  maintenance_buffer: null,
   risk_appetite: null,
 };
 
-export type FieldType = "currency" | "years" | "toggle" | "toggle-conditional" | "risk";
+export type FieldType =
+  | "currency"
+  | "years"
+  | "toggle"
+  | "risk"
+  | "living-arrangement"
+  | "debts";
 
 export interface QuestionDef {
-  index: number; // 1-based position in the flow
-  step: number; // stepper segment 1-4; segment 5 is the upload screen
+  index: number;
+  step: number;
   category: string;
   field: keyof SessionAnswers;
   type: FieldType;
   headline: string;
+  // Wording that follows on from the living-arrangement answer, so the
+  // question names what the person actually pays.
+  headlineByArrangement?: Record<LivingArrangement, string>;
   subtext?: string;
+  subtextByArrangement?: Record<LivingArrangement, string>;
   whyWeAsk?: string;
   inputLabel: string;
   suffix?: string;
+  allowZero?: boolean;
+}
+
+export function headlineFor(question: QuestionDef, answers: SessionAnswers): string {
+  const arrangement = answers.living_arrangement;
+  if (question.headlineByArrangement && arrangement) {
+    return question.headlineByArrangement[arrangement];
+  }
+  return question.headline;
+}
+
+export function subtextFor(question: QuestionDef, answers: SessionAnswers): string | undefined {
+  const arrangement = answers.living_arrangement;
+  if (question.subtextByArrangement && arrangement) {
+    return question.subtextByArrangement[arrangement];
+  }
+  return question.subtext;
 }
 
 export const QUESTIONS: QuestionDef[] = [
@@ -51,119 +93,146 @@ export const QUESTIONS: QuestionDef[] = [
     index: 1,
     step: 1,
     category: "Income",
-    field: "gross_monthly_income",
+    field: "net_monthly_income",
     type: "currency",
-    headline: "What is your gross monthly income?",
-    subtext: "Before tax and deductions.",
+    headline: "What is your net monthly income?",
+    subtext: "The amount that reaches your account after tax and other salary deductions.",
     whyWeAsk:
-      "income stability is the single largest factor in the buy-versus-rent decision, so we weight it at 25%.",
-    inputLabel: "MONTHLY INCOME (ZAR)",
+      "we use the money you actually receive to calculate what remains after your monthly commitments.",
+    inputLabel: "NET MONTHLY INCOME (ZAR)",
     suffix: "/ month",
   },
   {
     index: 2,
+    step: 1,
+    category: "Current living situation",
+    field: "living_arrangement",
+    type: "living-arrangement",
+    headline: "Which option best describes your current living situation?",
+    subtext: "Choose the option that matches your current living arrangement.",
+    whyWeAsk:
+      "this gives context to your recommendation without adding another rent or mortgage amount.",
+    inputLabel: "CURRENT LIVING ARRANGEMENT",
+  },
+  {
+    index: 3,
+    step: 1,
+    category: "Current living situation",
+    field: "current_housing_cost",
+    type: "currency",
+    headline: "What do you currently pay for housing each month?",
+    headlineByArrangement: {
+      renting: "What do you currently pay in rent each month?",
+      paying_mortgage: "What do you currently pay on your bond each month?",
+      own_outright: "What do you currently pay in levies, rates and utilities each month?",
+    },
+    subtext: "Include levies, rates and utilities. Enter 0 if you live rent-free.",
+    subtextByArrangement: {
+      renting: "Include levies, rates and utilities. Enter 0 if you live rent-free.",
+      paying_mortgage: "Include levies, rates and utilities alongside the bond repayment.",
+      own_outright: "Enter 0 if you have no ongoing housing costs.",
+    },
+    whyWeAsk:
+      "comparing what you pay today with a bond or your target rent shows how much your monthly housing commitment would actually change.",
+    inputLabel: "CURRENT HOUSING COST (ZAR)",
+    suffix: "/ month",
+    allowZero: true,
+  },
+  {
+    index: 4,
     step: 2,
     category: "Affordability",
     field: "liquid_savings",
     type: "currency",
     headline: "How much have you saved toward a deposit?",
     whyWeAsk:
-      "a bigger deposit shrinks the bond, which lowers the monthly repayment we test your income against.",
+      "a bigger deposit shrinks the bond, which lowers the monthly repayment in the buying scenario.",
     inputLabel: "TOTAL SAVINGS (ZAR)",
+    allowZero: true,
   },
   {
-    index: 3,
+    index: 5,
     step: 2,
     category: "Affordability",
     field: "purchase_price",
     type: "currency",
     headline: "What's the purchase price of the house you're considering?",
     whyWeAsk:
-      "the price sets the bond size. Every other affordability figure is measured against it.",
+      "the price sets the bond size and the minimum monthly maintenance provision.",
     inputLabel: "PURCHASE PRICE (ZAR)",
   },
   {
-    index: 4,
+    index: 6,
     step: 2,
     category: "Affordability",
     field: "monthly_living_expenses",
     type: "currency",
-    headline: "Roughly what do you spend each month on living costs?",
-    subtext: "Groceries, transport, subscriptions, and similar day-to-day expenses.",
+    headline: "Roughly how much do you spend each month on living costs?",
+    subtext: "Include groceries, transport and day-to-day costs. Exclude housing and debt repayments.",
     whyWeAsk:
-      "day-to-day costs determine how much of your income is genuinely free to carry a bond.",
+      "keeping housing and debt separate prevents us from subtracting the same expense twice.",
     inputLabel: "MONTHLY LIVING COSTS (ZAR)",
     suffix: "/ month",
+    allowZero: true,
   },
   {
-    index: 5,
+    index: 7,
     step: 2,
     category: "Affordability",
-    field: "has_existing_debt",
-    type: "toggle-conditional",
-    headline: "Do you have any other debt — car finance, credit cards, a loan?",
-    subtext: "If yes, tell us the monthly repayment amount.",
+    field: "debts",
+    type: "debts",
+    headline: "What debt repayments do you currently have?",
+    subtext:
+      "Add each monthly repayment and how long it has left. Include a current mortgage only if it will continue after you move.",
     whyWeAsk:
-      "existing repayments count against the income available for a bond, exactly as a bank would assess it.",
-    inputLabel: "MONTHLY REPAYMENT (ZAR)",
-    suffix: "/ month",
+      "repayments reduce the money available each month, while the remaining term shows when that cash may become available again.",
+    inputLabel: "EXISTING DEBTS",
   },
   {
-    index: 6,
+    index: 8,
     step: 3,
     category: "Commitment",
     field: "job_city_stability",
     type: "toggle",
     headline: "Do you expect to stay in the same job and city for the next few years?",
     whyWeAsk:
-      "buying only pays off if your income and location are stable enough to hold the property.",
+      "buying is a long-term commitment, so stable work and location materially strengthen the case for ownership.",
     inputLabel: "STAYING PUT",
   },
   {
-    index: 7,
+    index: 9,
     step: 3,
     category: "Commitment",
     field: "time_horizon_years",
     type: "years",
-    headline: "How long do you plan to live in this home?",
+    headline: "How long do you plan to live in this new home?",
     subtext:
-      "This is one of the biggest factors in a buy-or-rent decision — it takes time for buying to outweigh the upfront costs of a purchase.",
+      "Short stays may not recover the upfront and resale costs of buying. Six years or more is treated as a long horizon.",
     whyWeAsk:
-      "transfer duty, bond fees and moving costs take years to earn back. Short stays usually favour renting.",
+      "time in the property is our simple proxy for whether ownership costs have enough time to pay off.",
     inputLabel: "TIME HORIZON",
     suffix: "years",
   },
   {
-    index: 8,
+    index: 10,
     step: 4,
     category: "Readiness",
     field: "max_rent_utilities",
     type: "currency",
     headline: "What could you comfortably pay in rent and utilities each month?",
     whyWeAsk:
-      "we compare this against the estimated bond repayment to show which option strains your budget less.",
+      "we use this to estimate how much money renting would leave each month beside the buying estimate.",
     inputLabel: "RENT + UTILITIES (ZAR)",
     suffix: "/ month",
   },
   {
-    index: 9,
-    step: 4,
-    category: "Readiness",
-    field: "maintenance_buffer",
-    type: "toggle",
-    headline: "Do you have savings set aside for home repairs and upkeep?",
-    whyWeAsk:
-      "owners carry repair costs a landlord would otherwise cover. A buffer makes buying safer.",
-    inputLabel: "UPKEEP SAVINGS",
-  },
-  {
-    index: 10,
+    index: 11,
     step: 4,
     category: "Readiness",
     field: "risk_appetite",
     type: "risk",
     headline: "How do you feel about financial risk?",
-    subtext: "This shapes how heavily we weigh interest-rate movement in your recommendation.",
+    subtext: "This reflects how comfortable you are with the financial uncertainty of ownership.",
     whyWeAsk:
       "a bond exposes you to rate changes; renting trades that risk for less control over long-term housing costs.",
     inputLabel: "RISK APPETITE",
@@ -179,17 +248,16 @@ export const RISK_OPTIONS = [
 ];
 
 export const TOTAL_QUESTIONS = QUESTIONS.length;
-export const TOTAL_STEPS = 5; // 4 question segments + upload
+export const TOTAL_STEPS = 5;
 
 export function questionByIndex(index: number): QuestionDef | undefined {
-  return QUESTIONS.find((q) => q.index === index);
+  return QUESTIONS.find((question) => question.index === index);
 }
 
 export function questionsInStep(step: number): number {
-  return QUESTIONS.filter((q) => q.step === step).length;
+  return QUESTIONS.filter((question) => question.step === step).length;
 }
 
-// 0-based position of a question inside its own stepper segment.
 export function questionIndexWithinStep(question: QuestionDef): number {
-  return QUESTIONS.filter((q) => q.step === question.step && q.index < question.index).length;
+  return QUESTIONS.filter((candidate) => candidate.step === question.step && candidate.index < question.index).length;
 }
