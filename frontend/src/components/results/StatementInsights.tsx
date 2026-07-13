@@ -3,12 +3,13 @@
 import { ScoringResult, StatementProfile } from "@/lib/api-client";
 import { randFormat } from "@/lib/format";
 import Badge from "@/components/ui/Badge";
+import InfoTip from "@/components/ui/InfoTip";
 
 interface Row {
   label: string;
   value: string;
-  // Shown under the label to explain how the figure was arrived at.
-  hint?: string;
+  // Revealed behind an ⓘ icon to explain how the figure was arrived at.
+  tip?: string;
 }
 
 function formatDay(iso: string, yearKnown: boolean): string {
@@ -73,7 +74,7 @@ export default function StatementInsights({
   ]
     .filter(([, amount]) => (amount as number) > 0)
     .map(([label, amount]) => `${randFormat(amount as number)} ${label}`)
-    .join("  +  ");
+    .join(" + ");
 
   const rows: Row[] = [
     { label: "Statement period", value: statementPeriod(profile) },
@@ -87,7 +88,7 @@ export default function StatementInsights({
     {
       label: "You declared each month",
       value: randFormat(scoring.declared_outflow),
-      hint: declaredParts || undefined,
+      tip: declaredParts || undefined,
     },
   ];
   if (scoring.unexplained_outflow > 0) {
@@ -100,7 +101,7 @@ export default function StatementInsights({
   const status = scoring.statement_adjusted_expenses
     ? { label: "Used in calculation", color: "primary" as const }
     : profile.reliable
-      ? { label: "Checked", color: "neutral" as const }
+      ? { label: "Checked", color: "primary" as const }
       : { label: "Not used", color: "warning" as const };
 
   return (
@@ -116,20 +117,16 @@ export default function StatementInsights({
       </header>
       <div className="border-t border-outline-variant/70 px-5 py-4 sm:px-6">
         <dl>
-          {rows.map(({ label, value, hint }, index) => (
+          {rows.map(({ label, value, tip }, index) => (
             <div
               key={label}
               className={`flex items-start justify-between gap-5 py-3 ${
                 index > 0 ? "border-t border-outline-variant/60" : ""
               }`}
             >
-              <dt className="text-sm leading-6 text-on-surface-variant">
+              <dt className="flex items-center gap-1.5 text-sm leading-6 text-on-surface-variant">
                 {label}
-                {hint && (
-                  <span className="mt-0.5 block text-xs leading-5 text-on-surface-variant/80">
-                    {hint}
-                  </span>
-                )}
+                {tip && <InfoTip label={`How "${label}" was calculated`} tip={tip} />}
               </dt>
               <dd className="shrink-0 text-right text-sm font-semibold leading-6 text-on-surface">
                 {value}

@@ -88,7 +88,7 @@ export default function LandingPage() {
       </main>
       <footer className="border-t border-outline-variant">
         <div className="mx-auto max-w-6xl px-5 py-6 text-sm text-on-surface-variant md:px-8">
-          © 2026 Buy or Rent Advisor. A transparent decision aid — not financial advice.
+          © 2026 Buy or Rent Advisor. A transparent decision aid.
         </div>
       </footer>
     </>

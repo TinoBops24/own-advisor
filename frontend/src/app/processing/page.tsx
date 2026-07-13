@@ -84,10 +84,16 @@ export default function ProcessingPage() {
           </p>
           <div className="mt-8">
             {failed === null ? (
-              <AnalysisProgress
-                stages={stages}
-                percentComplete={(completedCount / stageLabels.length) * 100}
-              />
+              <>
+                <AnalysisProgress
+                  stages={stages}
+                  percentComplete={(completedCount / stageLabels.length) * 100}
+                />
+                <p className="mt-6 text-sm leading-6 text-on-surface-variant">
+                  Hang tight: this usually takes under a minute. Each step turns green as it
+                  finishes, so you can see the analysis is still moving.
+                </p>
+              </>
             ) : (
               <div role="alert" className="rounded-md border border-error/40 bg-error-container/40 p-4">
                 <p className="font-semibold text-on-error-container">The analysis hit a problem</p>
