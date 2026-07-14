@@ -19,8 +19,8 @@ logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 BACKOFF_BASE_SECONDS = 1.0
-# A one-line classification should return fast
-REQUEST_TIMEOUT_SECONDS = 12.0
+# Explanations can take longer
+REQUEST_TIMEOUT_SECONDS = 30.0
 
 COHERE_CHAT_URL = "https://api.cohere.com/v2/chat"
 
