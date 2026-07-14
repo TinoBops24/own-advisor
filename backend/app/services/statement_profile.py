@@ -8,10 +8,9 @@ from statistics import median
 from app.models.transaction import Category, ClassifiedTransaction, StatementProfile
 from app.services.dates import SYNTHETIC_BASE_YEAR, parse_statement_dates
 
-# Invented thresholds, see README
+# Invented thresholds
 # A statement adjusts affordability with one full 30-day window,
-# mostly dated rows, and no truncation
-# Reliability compares total outflow to declared outflow
+
 WINDOW_DAYS = 30
 MIN_COMPLETE_MONTHS = 1
 MIN_DATED_SHARE = 0.8
