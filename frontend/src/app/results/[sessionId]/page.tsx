@@ -43,6 +43,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
   const [data, setData] = useState<ResultsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [explanation, setExplanation] = useState<ExplanationContent | null>(state.explanation);
+  const [aiGenerated, setAiGenerated] = useState(false);
 
   useEffect(() => {
     getResults(sessionId)
@@ -50,13 +51,13 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
       .catch((e: Error) => setError(e.message));
   }, [sessionId]);
 
-  // The endpoint returns fallback copy when the LLM is down, so the content
-  // is shown whether or not it was generated
+  // Show fallback copy, but label only generated replies as AI
   useEffect(() => {
     if (explanation === null && data?.scoring)
       explain(sessionId)
         .then((reply) => {
           setExplanation(reply.explanation);
+          setAiGenerated(reply.generated);
           dispatch({ type: "SET_EXPLANATION", explanation: reply.explanation });
         })
         .catch(() => {});
@@ -97,7 +98,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
     );
 
   const purchasePrice = scoring.bond.principal + scoring.bond.deposit;
-  // The 4–5 figures needed to judge affordability at a glance
+  // Main affordability figures
   const keyFigures: Metric[] = [
     { label: "Purchase price", value: randFormat(purchasePrice) },
     { label: "Deposit", value: randFormat(scoring.bond.deposit) },
@@ -106,7 +107,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
     { label: "Monthly maintenance provision", value: randFormat(scoring.maintenance_provision) },
   ];
 
-  // Everything else lives behind "View full calculation"
+  // Details stay in the full calculation
   const fullCalculation: Metric[] = [
     { label: "Bond amount (price less deposit)", value: randFormat(scoring.bond.principal) },
     { label: "Term", value: `${scoring.bond.term_years} years` },
@@ -168,10 +169,16 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
               <Card
                 title={explanation?.title ?? "What this means"}
                 desc={
-                  <span className="inline-flex items-center gap-1.5 font-medium text-on-primary-container">
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    AI-assisted explanation
-                  </span>
+                  aiGenerated ? (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-on-primary-container">
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      AI-assisted explanation
+                    </span>
+                  ) : (
+                    <span className="text-on-surface-variant">
+                      Based on your figures — the AI explanation was unavailable
+                    </span>
+                  )
                 }
               >
                 {explanation ? (
@@ -209,14 +216,15 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
                       key={key}
                       label={label}
                       score={scoring.factor_scores[key]}
-                      hint={`Counts for ${weight}% of the overall score`}
+                      hint={`Counts for ${weight}% of the buy score`}
                     />
                   ))}
                 </div>
                 <p className="mt-5 max-w-prose border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-                  Each factor contributes by the weight shown under it, combining into an overall
-                  score of {scoring.composite_score} / 100 ({scoring.recommendation_strength}{" "}
-                  recommendation strength).
+                  Each factor contributes by the weight shown under it, combining into a buy score of{" "}
+                  {scoring.composite_score} / 100. Above 55 favours buying and below 45 favours
+                  renting, so a low score is a strong lean towards renting, not a weak
+                  recommendation ({scoring.recommendation_strength} recommendation strength).
                 </p>
               </Disclosure>
             </div>
