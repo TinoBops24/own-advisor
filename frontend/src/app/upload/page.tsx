@@ -56,8 +56,8 @@ export default function UploadPage() {
           </p>
           <h1 className="mt-2 text-display-lg-mobile text-on-surface">Add a bank statement</h1>
           <p className="mt-3 text-body-lg text-on-surface-variant">
-            We classify statement-period spending and flag possible undeclared debt. Your answers,
-            not the statement total, remain authoritative. This step is optional.
+            A bank statement is used to check what you declared against your real spending, and flag anything missing, such as a loan repayment.
+            This step is optional.
           </p>
 
           <div className="mt-8 flex flex-col gap-6">

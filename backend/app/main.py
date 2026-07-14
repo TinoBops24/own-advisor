@@ -1,56 +1,18 @@
 # FastAPI app.
 
-import asyncio
-import contextlib
 import logging
-from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
-from app.config import SESSION_TTL_HOURS, settings
-from app.db.session import SessionLocal
+from app.config import settings
 from app.routers import classify, documents, explain, questionnaire, score
 
 logger = logging.getLogger(__name__)
 
-PURGE_INTERVAL_SECONDS = 3600
-
-
-async def _purge_loop() -> None:
-    # Delete old sessions hourly.
-    # Child rows cascade.
-    while True:
-        if SessionLocal is not None:
-            try:
-                db = SessionLocal()
-                try:
-                    db.execute(
-                        text(
-                            "DELETE FROM sessions "
-                            "WHERE created_at < DATEADD(HOUR, -:hours, SYSUTCDATETIME())"
-                        ),
-                        {"hours": SESSION_TTL_HOURS},
-                    )
-                    db.commit()
-                finally:
-                    db.close()
-            except Exception:
-                logger.exception("session purge failed")
-        await asyncio.sleep(PURGE_INTERVAL_SECONDS)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    task = asyncio.create_task(_purge_loop())
-    yield
-    task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await task
-
-
-app = FastAPI(title="Buy or Rent Advisor", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Buy or Rent Advisor", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -58,6 +20,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(OperationalError)
+async def db_unreachable(request: Request, exc: OperationalError) -> JSONResponse:
+    # A serverless database resuming from auto-pause, or a firewall rule that
+    # does not cover the caller's IP, surfaces here as a raw driver error.
+    # One message for every route beats a stack trace reaching the user.
+    logger.warning("database unreachable: %s", exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "The database is temporarily unavailable. Please try again shortly."},
+    )
 
 app.include_router(questionnaire.router)
 app.include_router(documents.router)

@@ -55,18 +55,25 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
   ];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-outline-variant border-l-4 border-l-primary bg-surface shadow-sm">
-      <div className="p-6 sm:p-8">
-        <p className="font-mono text-label-caps uppercase text-on-primary-container">
-          Your recommendation
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-display-lg-mobile text-on-surface">
-            {VERDICT_TITLES[scoring.verdict]}
-          </h1>
-          {scoring.verdict === "marginal" && <Badge color="warning">Close call</Badge>}
+    <section className="relative overflow-hidden rounded-2xl border border-outline-variant bg-surface shadow-sm">
+      <div className="relative p-6 sm:p-8">
+        {/* Soft mint bloom top-right, bleeding off the card edge behind the copy. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/30 blur-3xl"
+        />
+        <div className="relative">
+          <p className="font-mono text-label-caps uppercase text-on-primary-container">
+            Your recommendation
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="text-display-lg-mobile text-on-surface">
+              {VERDICT_TITLES[scoring.verdict]}
+            </h1>
+            {scoring.verdict === "marginal" && <Badge color="warning">Close call</Badge>}
+          </div>
+          <p className="mt-3 max-w-prose leading-7 text-on-surface-variant">{subline(scoring)}</p>
         </div>
-        <p className="mt-3 max-w-prose leading-7 text-on-surface-variant">{subline(scoring)}</p>
       </div>
       <dl className="grid gap-px border-t border-outline-variant/70 bg-outline-variant/40 sm:grid-cols-3">
         {figures.map((figure) => (

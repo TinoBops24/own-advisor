@@ -19,7 +19,9 @@ logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 BACKOFF_BASE_SECONDS = 1.0
-REQUEST_TIMEOUT_SECONDS = 30.0
+# A one-line classification returns in a few seconds. Waiting 30 for it only
+# stretches the wait when the provider is misconfigured or down.
+REQUEST_TIMEOUT_SECONDS = 12.0
 
 COHERE_CHAT_URL = "https://api.cohere.com/v2/chat"
 
@@ -41,9 +43,9 @@ Category meanings:
 - savings_transfer: investments, brokerage, crypto, savings deposits
 - uncategorised: cannot tell"""
 
-EXPLAIN_PROMPT = """Write a short explanation of a calculated buy-or-rent result for a South African first-time home buyer.
+EXPLAIN_PROMPT = """You are a financial advisor with more than twenty years of experience guiding South African first-time home buyers. Explain a calculated buy-or-rent result the way you would across the desk from a client: direct, specific to their numbers, and alert to the things an inexperienced buyer would not think to ask.
 
-The calculation is final. Do not change the recommendation, invent figures, predict property growth, discuss products, or imply loan approval.
+The calculation is final. Do not change the recommendation, invent rand amounts, predict property growth, discuss specific products or providers, or imply loan approval.
 
 Use direct, ordinary language. Explain the financial consequence before the scoring mechanics. Do not use the terms composite score, factor score, threshold, affordability gate, disposable income score, verdict, or risk appetite. Avoid filler, motivational language, metaphors, and repeated conclusions.
 
@@ -51,12 +53,19 @@ Return ONLY valid JSON in this exact shape:
 {{"summary": "one or two short sentences", "key_reasons": ["reason one", "reason two"]}}
 
 Rules:
-- summary: at most 45 words; state what the result means once.
-- key_reasons: two or three items; at most 30 words each; lead with the monthly buying-versus-renting comparison.
-- Use the supplied rounded rand amounts exactly.
+- summary: at most 60 words; state what the result means once.
+- key_reasons: three or four items; at most 35 words each; lead with the monthly buying-versus-renting comparison.
+- Include at least one observation an experienced advisor would raise beyond restating the result, chosen only where this client's data supports it. Examples of the kind of thinking expected:
+  * A deposit that consumes all or nearly all savings leaves no emergency fund for the first year of ownership.
+  * Once-off transfer, bond registration and moving costs are hard to recover over a short planned stay.
+  * A bond repayment this large relative to income is exposed to interest-rate increases; renting carries no such exposure but no equity either.
+  * Debt that is nearly paid off will free up cash shortly, which can change this comparison within a year or two.
+  * Money out on the statement well above what was declared suggests spending is not fully tracked, which matters more for ownership than renting.
+- Qualitative professional observations are welcome; any rand amount you mention must be one supplied below, written exactly.
 - Mention the bank statement only if it changed an input or exposed undeclared debt.
 - Mention personal stability or planned stay only when it helps explain the result.
 - If both options are short each month, say neither currently fits the budget.
+- If renting is recommended but the renting position is still small next to the income, say plainly that a cheaper place to live would widen the monthly buffer.
 - Do not use markdown.
 
 Calculated result:
@@ -65,12 +74,16 @@ Calculated result:
 - Buying monthly position: {buy_position}
 - Renting monthly position: {rent_position}
 - Monthly cash-flow advantage: {advantage}
-- Estimated bond repayment: {payment}
+- Estimated bond repayment: {payment} at {rate:g}% over {term} years
 - Estimated maintenance allowance: {maintenance}
 - Purchase price: {price}
 - Deposit: {deposit}
+- Savings left after paying the deposit: {savings_after_deposit}
 - Monthly debt used: {debt}
+- Remaining debt runway: {debt_runway}
 - Monthly living costs used: {living}
+- Net monthly income: {income}
+- Rent budget entered: {rent_target}
 - Planned stay: {years:g} years
 - Expects stable work and location: {stable}
 - Comfort with financial uncertainty: {risk} out of 5
@@ -107,6 +120,11 @@ def _time_horizon_reason(years: float) -> str:
     return "You plan to stay for at least six years, giving you more time to spread the upfront costs of buying."
 
 
+# A renting position below this share of income is a thin buffer: renting still
+# wins, but the honest next step is a cheaper rental, not just a bigger deposit.
+RENT_BUFFER_SHARE = 0.15
+
+
 def build_fallback_explanation(
     result: ScoringResult, questionnaire: QuestionnaireCreate
 ) -> object:
@@ -126,7 +144,14 @@ def build_fallback_explanation(
             if result.affordability_gated
             else "Renting is the better fit for your current monthly budget."
         )
-        next_step = "Check a lower purchase price or larger deposit before reconsidering buying."
+        thin_rent_buffer = (
+            result.rent_money_left < RENT_BUFFER_SHARE * questionnaire.net_monthly_income
+        )
+        next_step = (
+            "Renting is the recommended option, but it still leaves a thin monthly buffer; a cheaper place to live would give your budget more room."
+            if thin_rent_buffer
+            else "Check a lower purchase price or larger deposit before reconsidering buying."
+        )
     elif result.verdict is Verdict.buy:
         summary = "The estimated cost of buying fits your budget and the longer-term plans you entered."
         next_step = "Check rates, levies and insurance before treating the estimated monthly amount as complete."
@@ -225,7 +250,11 @@ class LLMClient:
 
         for attempt in range(MAX_ATTEMPTS):
             try:
-                async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as client:
+                # The app must not inherit an unrelated shell proxy setting:
+                # production requests go directly to the configured LLM endpoint.
+                async with httpx.AsyncClient(
+                    timeout=REQUEST_TIMEOUT_SECONDS, trust_env=False
+                ) as client:
                     response = await client.post(url, json=payload, headers=headers)
             except httpx.HTTPError as exc:
                 logger.warning("llm request error (attempt %d): %s", attempt + 1, exc)
@@ -269,6 +298,17 @@ class LLMClient:
             if difference >= 0
             else f"renting leaves {_rand(difference)} more each month"
         )
+        savings_after_deposit = max(questionnaire.liquid_savings - result.bond.deposit, 0.0)
+        if result.weighted_debt_tenure_months is None:
+            debt_runway = (
+                "ongoing debt with no fixed end" if result.has_ongoing_debt else "no debt"
+            )
+        else:
+            debt_runway = (
+                f"about {round(result.weighted_debt_tenure_months)} months left on fixed repayments"
+            )
+            if result.has_ongoing_debt:
+                debt_runway += ", plus ongoing debt with no fixed end"
         prompt = EXPLAIN_PROMPT.format(
             verdict=result.verdict.value,
             title=_explanation_title(result.verdict),
@@ -276,11 +316,17 @@ class LLMClient:
             rent_position=_cash_position(result.rent_money_left),
             advantage=advantage,
             payment=_rand(result.bond.monthly_payment),
+            rate=result.bond.annual_rate,
+            term=result.bond.term_years,
             maintenance=_rand(result.maintenance_provision),
             price=_rand(result.bond.deposit + result.bond.principal),
             deposit=_rand(result.bond.deposit),
+            savings_after_deposit=_rand(savings_after_deposit),
+            debt_runway=debt_runway,
             debt=_rand(result.total_monthly_debt),
             living=_rand(result.effective_living_expenses),
+            income=_rand(questionnaire.net_monthly_income),
+            rent_target=_rand(result.target_rent),
             years=questionnaire.time_horizon_years,
             stable="yes" if questionnaire.job_city_stability else "no",
             risk=questionnaire.risk_appetite,
@@ -307,9 +353,19 @@ class LLMClient:
             _rand(result.total_monthly_debt),
             _rand(result.effective_living_expenses),
             _rand(result.unexplained_outflow),
+            _rand(questionnaire.net_monthly_income),
+            _rand(result.target_rent),
+            _rand(savings_after_deposit),
         }
-        mentioned_amounts = re.findall(r"R\s+\d[\d ]*", model_copy)
-        if any(amount.rstrip() not in allowed_amounts for amount in mentioned_amounts):
+        # The model groups thousands its own way ("R10,345", "R 10 345", "R10345"),
+        # so compare on the digits alone. Matching the exact rendering of _rand
+        # would let an invented figure through simply by being punctuated
+        # differently, which defeats the whole check.
+        allowed_digits = {re.sub(r"\D", "", amount) for amount in allowed_amounts}
+        mentioned_digits = [
+            re.sub(r"\D", "", amount) for amount in re.findall(r"R\s*[\d][\d,. ]*", model_copy)
+        ]
+        if any(digits and digits not in allowed_digits for digits in mentioned_digits):
             return None
         summary = str(data.get("summary", "")).strip()
         reasons = [

@@ -205,11 +205,11 @@ export const QUESTIONS: QuestionDef[] = [
     category: "Commitment",
     field: "time_horizon_years",
     type: "years",
-    headline: "How long do you plan to live in this new home?",
+    headline: "If you bought the home you're considering, how long would you plan to live there?",
     subtext:
       "Short stays may not recover the upfront and resale costs of buying. Six years or more is treated as a long horizon.",
     whyWeAsk:
-      "time in the property is our simple proxy for whether ownership costs have enough time to pay off.",
+      "how long you plan to stay helps us assess whether buying's upfront and ongoing costs are likely to pay off over time.",
     inputLabel: "TIME HORIZON",
     suffix: "years",
   },

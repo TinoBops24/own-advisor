@@ -94,8 +94,24 @@ class ScoringRow(Base):
     factor_scores = Column(Text, nullable=False)
 
 
+# A serverless Azure SQL database auto-pauses when idle and takes up to a
+# minute to resume on the next connection. The default ODBC login timeout is
+# shorter than that, so the first request after a pause fails outright rather
+# than waiting; connect_timeout gives it room to actually resume.
+# pool_pre_ping catches a connection that dropped mid-pause and replaces it
+# instead of handing back a dead one.
+RESUME_TIMEOUT_SECONDS = 90
+
 # API returns 503 without DB.
-engine = create_engine(settings.database_url, pool_pre_ping=True) if settings.database_url else None
+engine = (
+    create_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        connect_args={"timeout": RESUME_TIMEOUT_SECONDS},
+    )
+    if settings.database_url
+    else None
+)
 SessionLocal = (
     sessionmaker(bind=engine, autoflush=False, autocommit=False) if engine is not None else None
 )

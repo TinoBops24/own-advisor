@@ -15,7 +15,7 @@ BUY_THRESHOLD = 55.0
 RENT_THRESHOLD = 45.0
 
 # Delete sessions after this many hours.
-SESSION_TTL_HOURS = 24
+SESSION_TTL_HOURS = 2
 
 
 class Settings(BaseSettings):

@@ -48,6 +48,7 @@ export interface ScoringResult {
   debt_tenure_classification: DebtTenureClass;
   has_ongoing_debt: boolean;
   statement_monthly_debt: number | null;
+  debt_from_statement: boolean;
   statement_debt_discrepancy: boolean;
 }
 
