@@ -1,5 +1,4 @@
-// Full-width verdict hero: the recommendation and the three cash-flow figures
-// that determine it; factor scores live in "How we calculated this"
+// Verdict hero with the main cash-flow figures
 
 import Badge from "@/components/ui/Badge";
 import { ScoringResult, Verdict } from "@/lib/api-client";
@@ -30,8 +29,7 @@ function moneyTone(value: number): string {
 }
 
 export default function RecommendationHero({ scoring }: { scoring: ScoringResult }) {
-  // The gap is extra breathing room, so it reads green; unless even the better
-  // option runs short, where "more" is only "less bad"
+// Show the gap as positive only when the better option has room
   const betterOption = Math.max(scoring.buy_money_left, scoring.rent_money_left);
   const figures = [
     {
@@ -72,9 +70,8 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
             </h1>
             {scoring.verdict === "marginal" && <Badge color="warning">Close call</Badge>}
           </div>
-          {/* Headline number only; the factor breakdown lives in "How we calculated this" */}
+          {/* The composite score lives in "How we calculated this" */}
           <p className="mt-1 text-sm text-on-surface-variant">
-            score {Math.round(scoring.composite_score)} / 100 ·{" "}
             {scoring.recommendation_strength} recommendation strength
           </p>
           <p className="mt-3 max-w-prose leading-7 text-on-surface-variant">{subline(scoring)}</p>
