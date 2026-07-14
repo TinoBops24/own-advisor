@@ -1,5 +1,5 @@
-// Five segments. Completed segments are full, the active one fills by
-// question count within the step, future ones stay empty.
+// Five segments; completed segments are full, the active one fills by
+// question count within the step, future ones stay empty
 
 import { TOTAL_STEPS } from "@/lib/questions";
 

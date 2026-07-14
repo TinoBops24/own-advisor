@@ -1,4 +1,4 @@
-// Shared shell for all ten question screens. Variation lives in children.
+// Shared shell for all ten question screens
 
 import QuestionnaireNav from "./QuestionnaireNav";
 import WhyWeAskNote from "./WhyWeAskNote";

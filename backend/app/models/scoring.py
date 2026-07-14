@@ -1,4 +1,4 @@
-# Scoring API models.
+# Scoring API models
 
 from enum import Enum
 from pydantic import BaseModel, Field
@@ -28,7 +28,7 @@ class RecommendationStrength(str, Enum):
 
 
 class FactorScores(BaseModel):
-    # Scores use 0 to 100.
+    # Scores use 0 to 100
 
     disposable_income: float = Field(..., ge=0, le=100)
     time_horizon: float = Field(..., ge=0, le=100)
@@ -37,7 +37,7 @@ class FactorScores(BaseModel):
 
 
 class BondFigures(BaseModel):
-    # Bond estimate.
+    # Bond estimate
 
     principal: float
     deposit: float
@@ -51,35 +51,29 @@ class ScoreRequest(BaseModel):
 
 
 class ScoringResult(BaseModel):
-    # Numeric verdict only.
+    # Numeric verdict only
 
     session_id: str
     verdict: Verdict
     composite_score: float = Field(..., ge=0, le=100)
     recommendation_strength: RecommendationStrength
-    # True when affordability figures (weak disposable income and/or a
-    # materially cheaper rent), not the composite alone, decided the verdict.
+    # True when affordability, not the composite alone, decided the verdict
     affordability_gated: bool = False
     factor_scores: FactorScores
     bond: BondFigures
     maintenance_provision: float
     total_monthly_debt: float
-    # What housing costs today, and what the user said they would pay to rent.
-    # Shown so they can see how much the monthly commitment changes. The
-    # current cost never enters the cash flow: buying and renting replace it.
+    # Current housing cost and target rent, shown for comparison
     current_housing_cost: float
     target_rent: float
     declared_living_expenses: float
-    # Declared living expenses plus any money the statement shows leaving the
-    # account that was never declared. This figure feeds the cash-flow maths.
+    # Declared living plus material undeclared outflow
     effective_living_expenses: float
-    # What the user said leaves each month: living + debt + current housing.
+    # Declared monthly outflow
     declared_outflow: float
-    # What the statement shows actually leaving each month, excluding savings
-    # transfers. Set only when the statement was reliable enough to be used.
+    # Reliable statement outflow, excluding savings transfers
     observed_outflow: float | None = None
-    # Money out that exceeded what was declared by a material margin, and was
-    # therefore added to living expenses.
+    # Material undeclared outflow added to living expenses
     unexplained_outflow: float = 0.0
     statement_adjusted_expenses: bool = False
     buy_money_left: float
@@ -89,7 +83,7 @@ class ScoringResult(BaseModel):
     debt_tenure_classification: DebtTenureClass
     has_ongoing_debt: bool
     statement_monthly_debt: float | None = None
-    # True when the statement's debt figure beat the declared one and was used.
+    # True when the statement debt figure was used
     debt_from_statement: bool = False
     statement_debt_discrepancy: bool = False
 
@@ -99,8 +93,7 @@ class ExplainRequest(BaseModel):
 
 
 class ExplanationContent(BaseModel):
-    # Structured so the page can render a heading, a summary and a list rather
-    # than parsing prose. The deterministic result never depends on this.
+    # Structured copy for the result page
 
     title: str
     summary: str
@@ -109,8 +102,7 @@ class ExplanationContent(BaseModel):
 
 
 class ExplanationResponse(BaseModel):
-    # generated is False when the LLM was unavailable and the exact fallback
-    # copy was used instead. The content is useful either way.
+    # generated is false when fallback copy was used
     session_id: str
     generated: bool
     explanation: ExplanationContent
@@ -118,8 +110,7 @@ class ExplanationResponse(BaseModel):
 
 
 class ResultsResponse(BaseModel):
-    # Result page data. Individual transactions are not returned: they are only
-    # an input to the statement profile, never shown to the user.
+    # Result page data; raw transactions stay private
 
     session_id: str
     questionnaire: QuestionnaireCreate

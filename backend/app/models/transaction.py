@@ -1,4 +1,4 @@
-# Transaction models.
+# Transaction models
 
 from datetime import date
 from enum import Enum
@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 
 class Category(str, Enum):
-    # Fixed category list.
+    # Fixed category list
 
     housing_cost = "housing_cost"
     transport = "transport"
@@ -19,7 +19,7 @@ class Category(str, Enum):
 
 
 class SourceTier(str, Enum):
-    # Classifier tier.
+    # Classifier tier
 
     exact = "exact"
     prefix = "prefix"
@@ -32,19 +32,19 @@ class SourceTier(str, Enum):
 
 
 class ExtractedTransaction(BaseModel):
-    # Raw statement row.
+    # Raw statement row
 
     description: str = Field(..., min_length=1)
     amount: float
     mcc: int | None = None
     date: str | None = None
-    # True for money in (credits); False for money out (debits).
+    # True for credits, false for debits
     is_credit: bool = False
 
 
 class ClassifiedTransaction(ExtractedTransaction):
-    # Classified statement row.
-    # Repeated in upload only.
+    # Classified statement row
+    # Repeated in upload only
 
     category: Category
     confidence: float = Field(..., ge=0, le=1)
@@ -53,37 +53,28 @@ class ClassifiedTransaction(ExtractedTransaction):
 
 
 class StatementProfile(BaseModel):
-    # Deterministic monthly profile of the uploaded statement.
-    # Debit rows only; credits are money in.
+    # Monthly profile of the uploaded statement
+    # Debit rows only; credits are money in
 
-    # The period the statement covers: taken from its header when stated,
-    # otherwise the span of the rows we read.
+    # Header period when available, otherwise the rows we read
     period_start: date | None = None
     period_end: date | None = None
-    # Days actually covered by the extracted rows, which is what the profile
-    # is computed from.
+    # Days covered by extracted rows
     days_covered: int = 0
-    # False when no year appeared anywhere, so the dates carry a synthetic
-    # year and must be shown without one.
+    # False when dates use a synthetic year
     year_known: bool = False
-    # True when the header states a longer period than the rows we extracted,
-    # meaning pages were lost.
+    # True when the stated period is longer than extracted rows
     truncated: bool = False
     months_seen: int
     complete_months: int
     dated_share: float = Field(..., ge=0, le=1)
     classified_share: float = Field(..., ge=0, le=1)
-    # True when the statement is good enough to adjust affordability: at least
-    # one complete month, mostly dated, not truncated. Classification quality
-    # is deliberately not part of this.
+    # True when the statement can adjust affordability
     reliable: bool
-    # Every rand that left the account over the period we read, excluding
-    # savings transfers. Shown even when coverage is too short for a monthly
-    # figure, so a partial statement still tells the user something.
+    # Outflow over the period read, excluding savings transfers
     outflow_in_period: float = 0.0
-    # Median monthly amounts across complete months. None without a
-    # complete month; the comparison is advisory-only in that case.
-    # Total outflow is what the affordability reconciliation uses.
+    # Median monthly amounts across complete months
+    # Total outflow feeds the affordability reconciliation
     typical_total_outflow: float | None = None
     typical_living_spend: float | None = None
     typical_housing_spend: float | None = None
@@ -103,7 +94,7 @@ class ClassifyResponse(BaseModel):
 
 
 class UploadResponse(BaseModel):
-    # Uploaded rows.
+    # Uploaded rows
 
     session_id: str
     transactions: list[ExtractedTransaction]

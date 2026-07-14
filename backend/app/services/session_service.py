@@ -1,4 +1,4 @@
-# Session persistence.
+# Session persistence
 
 import logging
 import uuid
@@ -23,10 +23,10 @@ logger = logging.getLogger(__name__)
 
 
 def purge_expired(db: Session) -> None:
-    # Swept when a new assessment starts, not on a timer. A timer would query a
+    # Swept when a new assessment starts, not on a timer; a timer would query a
     # serverless database that is meant to be asleep, keeping it awake and
-    # burning compute; this only runs when the database is already in use.
-    # Child rows cascade.
+    # burning compute; this only runs when the database is already in use
+    # Child rows cascade
     try:
         db.execute(
             text(
@@ -37,12 +37,12 @@ def purge_expired(db: Session) -> None:
         )
         db.commit()
     except OperationalError:
-        # The database itself is unreachable. That is not a retention problem,
+        # The database itself is unreachable; that is not a retention problem,
         # and the app-wide handler turns it into a clean 503, so let it through
-        # rather than logging it here as a purge failure.
+        # instead of logging it here as a purge failure
         raise
     except SQLAlchemyError:
-        # Retention is best-effort: never fail a user's assessment over it.
+        # Retention is best effort; do not fail an assessment over it
         db.rollback()
         logger.warning("session purge failed", exc_info=True)
 
@@ -131,7 +131,7 @@ def replace_transactions(
     db.execute(delete(TransactionRow).where(TransactionRow.session_id == session_id))
     # Raw statement dates are parsed as one batch so year-less dates can
     # inherit their year from the rows around them, falling back to the year
-    # the statement header stated.
+    # the statement header stated
     dates = parse_statement_dates([txn.date for txn in transactions], default_year)
     for txn, txn_date in zip(transactions, dates):
         db.add(
@@ -166,9 +166,9 @@ def list_transactions(db: Session, session_id: str) -> list[ClassifiedTransactio
 
 
 def statement_monthly_debt(transactions: list[ClassifiedTransaction]) -> float | None:
-    # Invented rule, see README. A statement can cover several months, so each
+    # Invented rule, see README; a statement can cover several months, so each
     # distinct debt debit order counts once at its median amount, not summed
-    # across every month it appears in.
+    # across every month it appears in
     groups: dict[str, list[float]] = {}
     for txn in transactions:
         if txn.category is Category.debt_servicing and not txn.is_credit:
@@ -185,7 +185,7 @@ def profile_for_session(
 
 
 def compute_for_session(db: Session, row: SessionRow) -> ScoringResult:
-    # Recompute the same score.
+    # Recompute the same score
     questionnaire = questionnaire_from_row(db, row)
     transactions = list_transactions(db, str(row.id))
     return decision_engine.compute_score(

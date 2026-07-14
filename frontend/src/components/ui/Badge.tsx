@@ -1,4 +1,4 @@
-// TailAdmin Badge, re-themed to DESIGN.md tokens.
+// TailAdmin Badge
 
 import React from "react";
 

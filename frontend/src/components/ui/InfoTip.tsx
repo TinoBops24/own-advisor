@@ -1,6 +1,6 @@
 "use client";
 
-// Small ⓘ button that reveals a short explanation on hover, focus, or tap.
+// Small ⓘ button that reveals a short explanation on hover, focus, or tap
 
 import { useId } from "react";
 

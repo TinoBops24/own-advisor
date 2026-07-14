@@ -1,4 +1,4 @@
-// Back link and Continue button under every question.
+// Back link and Continue button under every question
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Button from "@/components/ui/Button";

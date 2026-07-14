@@ -1,4 +1,4 @@
-// Next.js config. Defaults are fine for this app.
+// Next.js config
 const nextConfig = {};
 
 export default nextConfig;

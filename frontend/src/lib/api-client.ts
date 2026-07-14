@@ -1,4 +1,4 @@
-// Typed client for the FastAPI backend. Shapes mirror the Pydantic models.
+// Typed client for the FastAPI backend; shapes mirror the Pydantic models
 
 import { SessionAnswers } from "./questions";
 
@@ -88,8 +88,8 @@ export interface ResultsResponse {
 
 export interface ExplanationResponse {
   session_id: string;
-  // False when the LLM was unavailable and exact fallback copy was used. The
-  // content is worth showing either way.
+  // False when the LLM was unavailable and fallback copy was used; the
+  // content is worth showing either way
   generated: boolean;
   explanation: ExplanationContent;
 }
@@ -115,7 +115,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const body = await response.json();
       if (typeof body.detail === "string") detail = body.detail;
     } catch {
-      // Keep the generic message.
+      // Keep the generic message
     }
     throw new ApiError(response.status, detail);
   }

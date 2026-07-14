@@ -1,4 +1,4 @@
-// Bordered card shell adapted from TailAdmin's ComponentCard structure.
+// Bordered card shell adapted from TailAdmin's ComponentCard structure
 
 import React from "react";
 

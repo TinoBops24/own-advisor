@@ -1,4 +1,4 @@
-// Privacy checklist under the dropzone.
+// Privacy checklist under the dropzone
 
 import { Check } from "lucide-react";
 

@@ -22,7 +22,7 @@ import {
 } from "@/lib/api-client";
 import { randFormat } from "@/lib/format";
 
-// Weights mirror the backend's WEIGHTS in app/config.py.
+// Weights mirror the backend's WEIGHTS in app/config.py
 const FACTOR_LABELS: [keyof FactorScores, string, number][] = [
   ["disposable_income", "Disposable income", 40],
   ["time_horizon", "Time horizon", 25],
@@ -50,8 +50,8 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
       .catch((e: Error) => setError(e.message));
   }, [sessionId]);
 
-  // The endpoint returns exact fallback copy when the LLM is down, so the content
-  // is shown whether or not it was generated.
+  // The endpoint returns fallback copy when the LLM is down, so the content
+  // is shown whether or not it was generated
   useEffect(() => {
     if (explanation === null && data?.scoring)
       explain(sessionId)
@@ -97,7 +97,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
     );
 
   const purchasePrice = scoring.bond.principal + scoring.bond.deposit;
-  // The 4–5 figures needed to judge affordability at a glance.
+  // The 4–5 figures needed to judge affordability at a glance
   const keyFigures: Metric[] = [
     { label: "Purchase price", value: randFormat(purchasePrice) },
     { label: "Deposit", value: randFormat(scoring.bond.deposit) },
@@ -106,7 +106,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
     { label: "Monthly maintenance provision", value: randFormat(scoring.maintenance_provision) },
   ];
 
-  // Everything else lives behind "View full calculation".
+  // Everything else lives behind "View full calculation"
   const fullCalculation: Metric[] = [
     { label: "Bond amount (price less deposit)", value: randFormat(scoring.bond.principal) },
     { label: "Term", value: `${scoring.bond.term_years} years` },

@@ -1,5 +1,4 @@
-// TailAdmin's Alert variant API, re-themed to DESIGN.md tokens. Replaces the
-// hand-rolled <aside> notices used for warnings and footnotes.
+
 
 import React from "react";
 
@@ -58,7 +57,7 @@ function Icon({ variant }: { variant: AlertVariant }) {
       </svg>
     );
   }
-  // Warning and error share the exclamation triangle.
+  // Warning and error share the exclamation triangle
   return (
     <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
       <path

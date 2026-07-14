@@ -1,4 +1,4 @@
-# Explain score.
+# Explain score
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -25,8 +25,7 @@ async def explain(payload: ExplainRequest, db: Session = Depends(get_db)):
 
     content = await LLMClient().explain(scoring, questionnaire)
     if content is None:
-        # The LLM is optional. Exact, deterministic copy is still useful, so the
-        # page never has to render an empty card.
+        # The LLM is optional; fallback copy keeps the page filled
         return ExplanationResponse(
             session_id=payload.session_id,
             generated=False,

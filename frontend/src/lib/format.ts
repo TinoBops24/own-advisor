@@ -1,4 +1,4 @@
-// Rand formatting shared by the results components.
+// Rand formatting shared by the results components
 
 export function randFormat(value: number): string {
   const amount = Math.round(Math.abs(value)).toLocaleString("en-ZA").replace(/,/g, " ");

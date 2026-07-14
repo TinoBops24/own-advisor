@@ -1,5 +1,5 @@
 // Progressive disclosure styled like Card, built on a native <details> so it
-// needs no JavaScript and stays keyboard-accessible.
+
 
 import React from "react";
 

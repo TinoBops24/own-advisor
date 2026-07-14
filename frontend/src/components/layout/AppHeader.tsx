@@ -1,4 +1,4 @@
-// Top bar on every screen. Wordmark plus the logo mark.
+// Top bar on every screen; wordmark plus log
 
 import Image from "next/image";
 import Link from "next/link";
@@ -20,7 +20,7 @@ export default function AppHeader({
   questionsInStep = 1,
   action,
 }: AppHeaderProps) {
-  // Nav surface lifted from LifeCheq: white on a 1px #F5F5F7 hairline.
+
   return (
     <header className="border-b border-[#F5F5F7] bg-surface">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 md:px-8">

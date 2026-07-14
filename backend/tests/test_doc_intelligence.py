@@ -7,8 +7,8 @@ from app.services.doc_intelligence import statement_period, transactions_from_ta
 
 
 def make_table(rows: list[list[str]]) -> SimpleNamespace:
-    # Fake Document Intelligence table: row 0 is the header. Mirrors the
-    # cells/row_count/column_count shape the extractor reads.
+    # Fake Document Intelligence table: row 0 is the header, matching the
+    # cells/row_count/column_count shape the extractor reads
     cells = [
         SimpleNamespace(row_index=r, column_index=c, content=content)
         for r, row in enumerate(rows)
@@ -80,7 +80,7 @@ def test_statement_period_read_from_header(header, expected):
 
 
 def test_statement_period_ignores_date_ranges_without_period_wording():
-    # A stray pair of dates in the body must not be mistaken for the period.
+    # A stray pair of body dates is not the period
     assert statement_period("Cardholder travelled 03/03/2023 - 09/03/2023 abroad") is None
 
 
@@ -90,7 +90,7 @@ def test_statement_period_absent_returns_none():
 
 
 def test_continuation_page_reuses_prior_layout():
-    # A second table with no usable header reuses the first table's columns.
+    # A second table with no usable header reuses the first table's columns
     first = make_table(
         [
             ["Date", "Description", "Debit", "Credit"],

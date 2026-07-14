@@ -1,4 +1,4 @@
-// Shows whether statement evidence changed the affordability calculation.
+// Shows whether statement evidence changed the affordability calculation
 
 import { ScoringResult, StatementProfile } from "@/lib/api-client";
 import { randFormat } from "@/lib/format";
@@ -8,7 +8,7 @@ import InfoTip from "@/components/ui/InfoTip";
 interface Row {
   label: string;
   value: string;
-  // Revealed behind an ⓘ icon to explain how the figure was arrived at.
+  // Revealed behind an ⓘ icon to explain how the figure was arrived at
   tip?: string;
 }
 
@@ -30,8 +30,8 @@ function statementPeriod(profile: StatementProfile): string {
 }
 
 // Money out well below what was declared does not mean the answers were
-// confirmed: it means this account does not carry all of the spending. Saying
-// the statement "agrees" would be false reassurance.
+// confirmed: it means this account does not carry all spending; saying
+// the statement "agrees" would be false reassurance
 const SHORTFALL_SHARE = 0.85;
 
 function note(profile: StatementProfile, scoring: ScoringResult): string {
@@ -66,7 +66,7 @@ export default function StatementInsights({
   const monthly = profile.typical_total_outflow;
 
   // Spell out what the declared figure is made of: it is the sum of three
-  // separate answers, and a reader cannot otherwise tell where it came from.
+  // separate answers, and a reader cannot otherwise tell where it came from
   const declaredParts = [
     ["living costs", scoring.declared_living_expenses],
     ["debt repayments", scoring.total_monthly_debt],

@@ -3,7 +3,7 @@ export interface Metric {
   value: string;
 }
 
-// Bare label/value rows, for embedding inside Card or Disclosure bodies.
+// Bare label/value rows, for embedding inside Card or Disclosure bodies
 export function MetricList({ items }: { items: Metric[] }) {
   return (
     <dl>

@@ -1,5 +1,5 @@
-# Decision engine.
-# LLM only explains output.
+# Decision engine
+# LLM only explains output
 
 from app.config import BUY_THRESHOLD, RENT_THRESHOLD, WEIGHTS, settings
 from app.models.questionnaire import QuestionnaireCreate
@@ -20,8 +20,8 @@ def monthly_bond_payment(
     annual_rate: float | None = None,
     years: int | None = None,
 ) -> float:
-    # Standard bond repayment.
-    # Uses configured rate and term.
+    # Standard bond repayment
+    # Uses the configured rate and term
     if annual_rate is None:
         annual_rate = settings.prime_rate + settings.bond_margin
     if years is None:
@@ -37,9 +37,8 @@ def monthly_bond_payment(
 AFFORDABILITY_GATE_SCORE = 40.0
 MATERIAL_RENT_ADVANTAGE_SHARE = 0.10
 
-# Invented threshold, see README. Money out has to exceed what was declared by
-# this share before it moves the verdict, so normal month-to-month variation
-# cannot.
+# Invented threshold
+# Ignore normal month-to-month movement in statement outflow
 MATERIALITY_SHARE = 0.15
 
 
@@ -56,7 +55,7 @@ def _time_horizon_score(years: float) -> float:
 
 
 def _recommendation_strength(composite: float) -> RecommendationStrength:
-    # Strength is score distance from the neutral midpoint, not statistical confidence.
+    # Distance from neutral score, not statistical confidence
     distance = abs(composite - 50.0)
     if distance <= 5:
         return RecommendationStrength.low
@@ -91,20 +90,16 @@ def _reconcile_outflow(
     monthly_debt: float,
     profile: StatementProfile | None,
 ) -> tuple[float, float, float | None, float]:
-    # Invented rule, see README. Rather than ask what the money was spent on,
-    # which real statements rarely reveal, ask whether the money leaving the
-    # account matches what the user said they spend.
+    # Invented rule
+    # Check whether money leaving the account matches what the user declared
     #
     #   declared out = living + debt + current housing
     #   observed out = every debit except savings transfers
     #   gap          = observed - declared
     #
-    # Current housing sits on the declared side so rent paid in cash or by
-    # transfer cancels out instead of being charged again against the bond.
-    # Debt uses the effective figure already raised by the statement, so an
-    # under-declared debt order is not counted twice. A positive gap is money
-    # leaving the account that was never declared, so it is added to living
-    # expenses: understating spending cannot flatter the verdict.
+    # Current housing sits on the declared side so rent is not counted twice
+    # Debt already uses the statement-adjusted figure
+    # A positive gap is undeclared spend and gets added to living expenses
     declared_living = questionnaire.monthly_living_expenses
     declared_outflow = declared_living + monthly_debt + questionnaire.current_housing_cost
 
@@ -117,8 +112,7 @@ def _reconcile_outflow(
         return declared_living, declared_outflow, None, 0.0
 
     gap = observed_outflow - declared_outflow
-    # Ordinary month-to-month variation must not move a verdict, so only a
-    # material gap counts.
+    # Only a material gap should move the verdict
     if gap <= MATERIALITY_SHARE * declared_outflow:
         return declared_living, declared_outflow, observed_outflow, 0.0
 
@@ -135,8 +129,8 @@ def compute_score(
     payment = monthly_bond_payment(questionnaire.purchase_price, deposit)
     maintenance = questionnaire.purchase_price * 0.01 / 12
     declared_debt = sum(debt.monthly_repayment for debt in questionnaire.debts)
-    # Invented rule, see README. The higher of declared and statement-observed
-    # monthly debt feeds affordability, so under-declaring cannot flatter the verdict.
+    # Invented rule
+    # Use the higher debt figure so under-declaring cannot flatter the verdict
     monthly_debt = max(declared_debt, statement_monthly_debt or 0.0)
 
     declared_living = questionnaire.monthly_living_expenses
@@ -169,8 +163,8 @@ def compute_score(
         sum(weight * getattr(factors, name) for name, weight in WEIGHTS.items()), 1
     )
 
-    # Invented gate, see README. Affordability cannot be outvoted by the
-    # commitment factors: a weak or clearly costlier buy is never "buy".
+    # Invented gate
+    # Weak or costlier buying does not get outvoted by softer factors
     weak_affordability = factors.disposable_income < AFFORDABILITY_GATE_SCORE
     material_rent_advantage = (
         rent_money_left - buy_money_left
@@ -199,9 +193,7 @@ def compute_score(
         verdict = Verdict.rent
         strength = _recommendation_strength(composite)
     elif weak_affordability and material_rent_advantage:
-        # Same gate signal as above, symmetric for a marginal composite: weak
-        # affordability plus a materially cheaper rent is decisive even when
-        # the composite itself is not leaning toward buy.
+        # Same gate for a marginal composite score
         affordability_gated = True
         verdict = Verdict.rent
         strength = RecommendationStrength.moderate_high
@@ -247,8 +239,7 @@ def compute_score(
         statement_monthly_debt=(
             round(statement_monthly_debt, 2) if statement_monthly_debt is not None else None
         ),
-        # Which side of the max() above actually supplied the figure. On a tie
-        # the declared answer stands, so this is a strict comparison.
+        # Strict comparison so a tie favours the declared answer
         debt_from_statement=(statement_monthly_debt or 0.0) > declared_debt,
         statement_debt_discrepancy=declared_debt == 0 and bool(statement_monthly_debt),
     )

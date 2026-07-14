@@ -1,4 +1,4 @@
-# Create session.
+# Create session
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session

@@ -1,4 +1,4 @@
-// Small callout under a question field.
+// Small callout under a question field
 
 import { CircleHelp } from "lucide-react";
 
