@@ -124,7 +124,8 @@ INCOME_VERDICT = {
     ),
     IncomeCheck.above_declared: (
         "more money came into this account than the income they stated, which usually means "
-        "transfers or refunds rather than extra salary; the stated income was still used"
+        "transfers, refunds or incoming EFTs rather than extra salary; the stated income was "
+        "still used"
     ),
     IncomeCheck.not_checked: "not enough credits on the statement to check the stated income",
 }
@@ -280,7 +281,7 @@ def build_fallback_explanation(
         )
     elif result.income_check is IncomeCheck.above_declared:
         reasons.append(
-            f"More money came into this account each month ({_maybe_rand(result.observed_income)}) than the {_rand(result.declared_income)} you entered, which usually means transfers or refunds rather than extra earnings. Your declared income was used."
+            f"More money came into this account each month ({_maybe_rand(result.observed_income)}) than the {_rand(result.declared_income)} you entered, which usually means transfers, refunds or incoming EFTs rather than extra earnings. Your declared income was used."
         )
     else:
         reasons.append(_time_horizon_reason(questionnaire.time_horizon_years))
