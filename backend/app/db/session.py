@@ -43,7 +43,7 @@ class SessionRow(Base):
     time_horizon = Column(Numeric(4, 1), nullable=False)
     max_rent_utilities = Column(Numeric(12, 2), nullable=False)
     risk_appetite = Column(SmallInteger, nullable=False)
-    # Period stated in the uploaded statement's header, when it stated one
+    # Statement header period
     statement_period_start = Column(Date, nullable=True)
     statement_period_end = Column(Date, nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=text("SYSUTCDATETIME()"))
@@ -94,12 +94,8 @@ class ScoringRow(Base):
     factor_scores = Column(Text, nullable=False)
 
 
-# A serverless Azure SQL database auto-pauses when idle and takes up to a
-# minute to resume on the next connection; the default ODBC login timeout is
-# shorter than that, so the first request after a pause fails outright rather
-# than waiting; connect_timeout gives it room to resume
-# pool_pre_ping catches a connection that dropped mid-pause and replaces it
-# instead of handing back a dead one
+# Give paused Azure SQL databases time to wake up
+# Replace dropped pooled connections before use
 RESUME_TIMEOUT_SECONDS = 90
 
 # API returns 503 without DB

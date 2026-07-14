@@ -1,11 +1,11 @@
 # Statement date parsing
-# Shared by extraction (statement period header) and profiling (row dates)
+# Shared by header and row date parsing
 
 import re
 from datetime import date
 
 # Year-less rows fall back to this when the statement has no stated
-# year anywhere; buckets stay distinct and only relative months matter then
+# year anywhere; only relative months matter then
 SYNTHETIC_BASE_YEAR = 2000
 
 _MONTH_NAMES = {
@@ -27,8 +27,7 @@ def _full_year(raw: str) -> int:
 
 
 def date_components(raw: str | None) -> tuple[int | None, int, int] | None:
-    # Returns (year or None, month, day); year is None for year-less formats
-    # like "03 MAR"; the caller supplies one
+    # Year is None for year-less formats
     text = re.sub(r"\s+", " ", (raw or "").strip().upper())
     if not text:
         return None
@@ -61,9 +60,7 @@ def parse_date(raw: str | None) -> date | None:
 def parse_statement_dates(
     raw_dates: list[str | None], default_year: int | None = None
 ) -> list[date | None]:
-    # Rows are chronological, so year-less dates inherit the last seen year
-    # and roll over when the month drops (Dec to Jan); default_year comes
-    # from the statement header when the rows themselves have none
+    # Year-less rows inherit the last seen year
     out: list[date | None] = []
     year: int | None = None
     last_month: int | None = None

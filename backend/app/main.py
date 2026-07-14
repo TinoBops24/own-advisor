@@ -38,9 +38,7 @@ async def health() -> dict[str, str]:
 
 @app.exception_handler(OperationalError)
 async def db_unreachable(request: Request, exc: OperationalError) -> JSONResponse:
-    # A serverless database resuming from auto-pause, or a firewall rule that
-    # does not cover the caller's IP, surfaces here as a raw driver error
-    # One message for every route beats a stack trace reaching the user
+    # Return one clean message for database connection failures
     logger.warning("database unreachable: %s", exc)
     return JSONResponse(
         status_code=503,

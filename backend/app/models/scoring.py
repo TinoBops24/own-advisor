@@ -66,7 +66,7 @@ class ScoringResult(BaseModel):
     verdict: Verdict
     composite_score: float = Field(..., ge=0, le=100)
     recommendation_strength: RecommendationStrength
-    # True when affordability, not the composite alone, decided the verdict
+    # True when affordability decided the verdict
     affordability_gated: bool = False
     factor_scores: FactorScores
     bond: BondFigures

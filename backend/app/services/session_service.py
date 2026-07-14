@@ -23,9 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 def purge_expired(db: Session) -> None:
-    # Swept when a new assessment starts, not on a timer; a timer would query a
-    # serverless database that is meant to be asleep, keeping it awake and
-    # burning compute; this only runs when the database is already in use
+    # Sweep only while the database is already in use
     # Child rows cascade
     try:
         db.execute(
@@ -37,9 +35,7 @@ def purge_expired(db: Session) -> None:
         )
         db.commit()
     except OperationalError:
-        # The database itself is unreachable; that is not a retention problem,
-        # and the app-wide handler turns it into a clean 503, so let it through
-        # instead of logging it here as a purge failure
+        # Let the app-wide handler return the clean 503
         raise
     except SQLAlchemyError:
         # Retention is best effort; do not fail an assessment over it
@@ -129,9 +125,7 @@ def replace_transactions(
     default_year: int | None = None,
 ) -> None:
     db.execute(delete(TransactionRow).where(TransactionRow.session_id == session_id))
-    # Raw statement dates are parsed as one batch so year-less dates can
-    # inherit their year from the rows around them, falling back to the year
-    # the statement header stated
+    # Parse dates together so year-less rows can inherit a year
     dates = parse_statement_dates([txn.date for txn in transactions], default_year)
     for txn, txn_date in zip(transactions, dates):
         db.add(
@@ -166,9 +160,7 @@ def list_transactions(db: Session, session_id: str) -> list[ClassifiedTransactio
 
 
 def statement_monthly_debt(transactions: list[ClassifiedTransaction]) -> float | None:
-    # Invented rule, see README; a statement can cover several months, so each
-    # distinct debt debit order counts once at its median amount, not summed
-    # across every month it appears in
+    # Count each recurring debt debit order once
     groups: dict[str, list[float]] = {}
     for txn in transactions:
         if txn.category is Category.debt_servicing and not txn.is_credit:

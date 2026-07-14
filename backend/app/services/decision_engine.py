@@ -119,15 +119,13 @@ def _reconcile_outflow(
     profile: StatementProfile | None,
 ) -> tuple[float, float, float | None, float]:
     # Invented rule
-    # Check whether money leaving the account matches what the user declared
+    # Compare declared outflow with statement outflow
     #
     #   declared out = living + debt + current housing
     #   observed out = every debit except savings transfers
     #   gap          = observed - declared
     #
-    # Current housing sits on the declared side so rent is not counted twice
-    # Debt already uses the statement-adjusted figure
-    # A positive gap is undeclared spend and gets added to living expenses
+    # Add only a material positive gap to living expenses
     declared_living = questionnaire.monthly_living_expenses
     declared_outflow = declared_living + monthly_debt + questionnaire.current_housing_cost
 
@@ -158,7 +156,7 @@ def compute_score(
     maintenance = questionnaire.purchase_price * 0.01 / 12
     declared_debt = sum(debt.monthly_repayment for debt in questionnaire.debts)
     # Invented rule
-    # Use the higher debt figure so under-declaring cannot flatter the verdict
+    # Use the higher debt figure
     monthly_debt = max(declared_debt, statement_monthly_debt or 0.0)
 
     declared_living = questionnaire.monthly_living_expenses

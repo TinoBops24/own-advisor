@@ -31,8 +31,7 @@ def on_day(
     category: Category = Category.essential_living,
     is_credit: bool = False,
 ) -> ClassifiedTransaction:
-    # A transaction a fixed number of days after the statement start, so the
-    # offset makes the 30-day window clear
+    # Fixed offset from the statement start
     day = (BASE + timedelta(days=offset)).isoformat()
     return txn("MERCHANT", amount, category, day, is_credit)
 
@@ -77,7 +76,7 @@ class TestStatementPeriod:
         assert profile.reliable is False
 
     def test_header_longer_than_extracted_rows_flags_truncation(self):
-        # Header says three months; the page cap gave us only the first three weeks
+        # Header says three months; rows show only three weeks
         start, end = BASE, BASE + timedelta(days=89)
         rows = [on_day(0, 1_000), on_day(20, 1_000)]
         profile = build_profile(rows, start, end)
@@ -88,9 +87,7 @@ class TestStatementPeriod:
         assert profile.reliable is False
 
     def test_header_period_that_does_not_contain_the_rows_is_discarded(self):
-        # Seen in a real Capitec statement: the regex matched a date range that
-        # ends before the transactions even begin, so it is not the statement
-        # period and does not claim coverage or raise a truncation flag
+        # Ignore a header range that does not contain the rows
         bogus_start = BASE - timedelta(days=60)
         bogus_end = BASE - timedelta(days=2)
         profile = build_profile([on_day(0, 1_000), on_day(18, 1_000)], bogus_start, bogus_end)
@@ -216,7 +213,7 @@ class TestProfileFigures:
             on_day(10, 99_999, Category.essential_living, is_credit=True),  # money in
         ]
         profile = build_profile(rows)
-        # The credit counts as neither living spend nor classified debit spend
+        # Credit is not spend
         assert profile.typical_living_spend == 5_550
         assert profile.classified_share == 1.0
 
@@ -231,10 +228,7 @@ class TestQualityGate:
         assert profile.reliable is True
 
     def test_unclassified_spend_still_counts_as_money_out(self):
-        # Cash withdrawals and person-to-person transfers cannot be attributed
-        # to a category, but they still left the account; classification is
-        # not a gate: the reconciliation compares total money out
-        # against what was declared, which needs no categories at all
+        # Unclassified rows still count as money out
         rows = [
             on_day(0, 5_000),
             on_day(35, 6_000),
@@ -249,8 +243,7 @@ class TestQualityGate:
         assert profile.typical_total_outflow == 15_550
 
     def test_savings_transfers_are_left_out_of_money_out(self):
-        # That money is still the user's and could go to a bond instead, so
-        # counting it as spending would penalise saving
+        # Savings transfers are not spending
         rows = [
             on_day(0, 5_000),
             on_day(35, 5_000),
@@ -271,5 +264,5 @@ class TestQualityGate:
         profile = build_profile(rows)
         assert profile.dated_share < 0.8
         assert profile.reliable is False
-        # Undated rows cannot be placed in a window, so they stay out of the medians
+        # Undated rows stay out of medians
         assert profile.typical_living_spend == 5_550

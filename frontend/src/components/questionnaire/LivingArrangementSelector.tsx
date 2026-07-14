@@ -3,8 +3,8 @@
 import { LivingArrangement } from "@/lib/questions";
 
 const OPTIONS: { value: LivingArrangement; label: string }[] = [
-  { value: "renting", label: "I currently rent my home" },
-  { value: "paying_mortgage", label: "I own my home and am paying off a home loan" },
+  { value: "renting", label: "I am currently a tenant" },
+  { value: "paying_mortgage", label: "I own my home and I am paying off a home loan" },
   { value: "own_outright", label: "I own my home outright" },
 ];
 
