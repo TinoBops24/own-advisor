@@ -1,4 +1,4 @@
-﻿# Secrets and local config. Never commit real values.
+﻿# Secrets and local config. 
 .env
 .env.local
 .env.*.local
@@ -27,7 +27,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# Uploaded statements and runtime files. Never commit user data.
+# Uploaded statements and runtime files. 
 backend/uploads/
 backend/tmp/
 uploads/
