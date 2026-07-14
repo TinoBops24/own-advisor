@@ -3,6 +3,7 @@
 import { SessionAnswers } from "./questions";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const RETRY_DELAYS_MS = [1500, 3500, 7000];
 
 export type Verdict = "buy" | "rent" | "marginal";
 export type RecommendationStrength = "low" | "moderate" | "moderate-high" | "high";
@@ -113,24 +114,46 @@ export class ApiError extends Error {
   }
 }
 
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => globalThis.setTimeout(resolve, ms));
+}
+
+function shouldRetry(status: number): boolean {
+  return status === 0 || status === 503 || status === 504;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${BASE_URL}${path}`, init);
-  } catch {
-    throw new ApiError(0, "Could not reach the server. Check your connection and try again.");
-  }
-  if (!response.ok) {
-    let detail = `Request failed (${response.status})`;
+  let lastError: ApiError | null = null;
+
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
     try {
-      const body = await response.json();
-      if (typeof body.detail === "string") detail = body.detail;
+      const response = await fetch(`${BASE_URL}${path}`, init);
+      if (response.ok) {
+        return response.json() as Promise<T>;
+      }
+
+      let detail = `Request failed (${response.status})`;
+      try {
+        const body = await response.json();
+        if (typeof body.detail === "string") detail = body.detail;
+      } catch {
+        // Keep the generic message
+      }
+      lastError = new ApiError(response.status, detail);
     } catch {
-      // Keep the generic message
+      lastError = new ApiError(
+        0,
+        "The server is waking up. Please wait a moment and try again."
+      );
     }
-    throw new ApiError(response.status, detail);
+
+    if (!lastError || !shouldRetry(lastError.status) || attempt === RETRY_DELAYS_MS.length) {
+      break;
+    }
+    await wait(RETRY_DELAYS_MS[attempt]);
   }
-  return response.json() as Promise<T>;
+
+  throw lastError ?? new ApiError(0, "Something went wrong. Please try again.");
 }
 
 function postJson<T>(path: string, body: unknown): Promise<T> {
