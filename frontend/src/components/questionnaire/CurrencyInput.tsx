@@ -1,7 +1,7 @@
 "use client";
 
-// ZAR input with space-separated thousands, e.g. "R 48 000".
-// Also covers the years field via an empty prefix.
+// ZAR input with space-separated thousands
+// Also covers the years field via an empty prefix
 
 interface CurrencyInputProps {
   value: number | null;
@@ -24,7 +24,7 @@ export default function CurrencyInput({
   prefix = "R",
   autoFocus = false,
 }: CurrencyInputProps) {
-  // Strip pasted formatting before parsing.
+  // Strip pasted formatting before parsing
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const digits = event.target.value.replace(/[^\d]/g, "");
     onChange(digits === "" ? null : parseInt(digits, 10));

@@ -1,4 +1,4 @@
-# Database tables and session.
+# Database tables and session
 
 import uuid
 
@@ -27,7 +27,7 @@ class Base(DeclarativeBase):
 
 
 class SessionRow(Base):
-    # One assessment answer row.
+    # One assessment answer row
 
     __tablename__ = "sessions"
 
@@ -43,7 +43,7 @@ class SessionRow(Base):
     time_horizon = Column(Numeric(4, 1), nullable=False)
     max_rent_utilities = Column(Numeric(12, 2), nullable=False)
     risk_appetite = Column(SmallInteger, nullable=False)
-    # Period stated in the uploaded statement's header, when it stated one.
+    # Period stated in the uploaded statement's header, when it stated one
     statement_period_start = Column(Date, nullable=True)
     statement_period_end = Column(Date, nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=text("SYSUTCDATETIME()"))
@@ -63,7 +63,7 @@ class DebtRow(Base):
 
 
 class TransactionRow(Base):
-    # Classified statement rows.
+    # Classified statement rows
 
     __tablename__ = "transactions"
 
@@ -81,7 +81,7 @@ class TransactionRow(Base):
 
 
 class ScoringRow(Base):
-    # Saved score.
+    # Saved score
 
     __tablename__ = "scoring_results"
 
@@ -95,14 +95,14 @@ class ScoringRow(Base):
 
 
 # A serverless Azure SQL database auto-pauses when idle and takes up to a
-# minute to resume on the next connection. The default ODBC login timeout is
+# minute to resume on the next connection; the default ODBC login timeout is
 # shorter than that, so the first request after a pause fails outright rather
-# than waiting; connect_timeout gives it room to actually resume.
+# than waiting; connect_timeout gives it room to resume
 # pool_pre_ping catches a connection that dropped mid-pause and replaces it
-# instead of handing back a dead one.
+# instead of handing back a dead one
 RESUME_TIMEOUT_SECONDS = 90
 
-# API returns 503 without DB.
+# API returns 503 without DB
 engine = (
     create_engine(
         settings.database_url,

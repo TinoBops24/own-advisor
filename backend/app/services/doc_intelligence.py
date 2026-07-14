@@ -1,5 +1,5 @@
-# Document Intelligence extraction.
-# Reads PDF tables only.
+# Document Intelligence extraction
+# Reads PDF tables only
 
 import logging
 import re
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class ColumnLayout(NamedTuple):
-    # Column positions reused across continuation pages of the same statement.
+    # Column positions reused on continuation pages
     desc_col: int
     debit_col: int
     credit_col: int | None
@@ -23,15 +23,13 @@ class ColumnLayout(NamedTuple):
 
 
 class StatementExtract(NamedTuple):
-    # Transaction rows plus the period the statement says it covers.
+    # Rows plus the period stated in the statement
     transactions: list[ExtractedTransaction]
     period_start: date | None
     period_end: date | None
 
 
-# The period is stated in the header, e.g. "Statement period: 24 March 2023 to
-# 15 April 2023". Reading it gives real years (rows often omit them) and
-# exposes truncation when the rows we extracted cover less than it claims.
+# Header period gives real years and helps spot truncated extraction
 PERIOD_SEARCH_CHARS = 3000
 PERIOD_KEYWORDS = ("period", "statement", "from", "date")
 
@@ -41,15 +39,13 @@ _DATE_TOKEN = (
     r"|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}"                 # 24/03/2023
 )
 # Banks separate the two dates with "to", a dash, or a second label such as
-# "Date To:", so all three forms are accepted.
+# "Date To:", so all three forms are accepted
 _SEPARATOR = r"\s*(?:date\s*to\s*:?|to|until|[-–—])\s*"
 _PERIOD_RE = re.compile(rf"({_DATE_TOKEN}){_SEPARATOR}({_DATE_TOKEN})", re.IGNORECASE)
 
 
 def statement_period(content: str) -> tuple[date, date] | None:
-    # Only trust a date range that sits near period wording in the header, so
-    # a transaction row that happens to hold two dates cannot be mistaken for
-    # the statement period.
+    # Only trust date ranges near period wording
     head = content[:PERIOD_SEARCH_CHARS]
     for match in _PERIOD_RE.finditer(head):
         context = head[max(0, match.start() - 60) : match.start()].lower()
@@ -62,15 +58,11 @@ def statement_period(content: str) -> tuple[date, date] | None:
 
 DATE_HEADERS = ("date",)
 DESCRIPTION_HEADERS = ("description", "details", "narration", "reference", "transaction")
-# A statement uses either one signed amount column or separate debit and
-# credit columns. Both layouts are recognised so money in (credits) can be
-# told apart from money out (debits).
+# Statements may use one amount column or separate debit and credit columns
 DEBIT_HEADERS = ("debit", "amount", "value", "charge", "money out")
 CREDIT_HEADERS = ("credit", "deposit", "money in")
 
-# Balance and summary lines are not spending, so they are dropped rather
-# than classified. Zero-value rows (narrative fee notices, sub-totals) are
-# dropped by amount.
+# Drop balance, summary, and zero-value rows before classification
 NON_TRANSACTION_MARKERS = (
     "opening balance",
     "closing balance",
@@ -93,8 +85,7 @@ class NotConfiguredError(ExtractionError):
 
 
 def _parse_amount(raw: str) -> tuple[float, bool] | None:
-    # Returns (magnitude, is_credit). Only an explicit "Cr" suffix marks a
-    # credit (money in) so the caller can keep it out of a spending breakdown.
+    # Only an explicit "Cr" marks money in
     text = (raw or "").replace("R", "").replace(",", "").replace(" ", "").strip()
     if not text:
         return None
@@ -118,14 +109,12 @@ def _header_index(headers: list[str], candidates: tuple[str, ...]) -> int | None
 
 
 def _clean_header(text: str) -> bool:
-    # A real column header is short; a garbled continuation header is a paragraph.
+    # Real headers are short; garbled continuation headers are not
     return 0 < len(text) <= 40
 
 
 def transactions_from_tables(tables) -> list[ExtractedTransaction]:
-    # Statements span pages. Continuation pages often repeat no header, or a
-    # garbled one, so the column layout from the first clean transaction table
-    # is reused for same-width tables that follow.
+    # Reuse the first clean table layout on matching continuation pages
     out: list[ExtractedTransaction] = []
     template: ColumnLayout | None = None
 
@@ -160,9 +149,7 @@ def transactions_from_tables(tables) -> list[ExtractedTransaction]:
                 continue
             date = grid.get((row, date_col), "") if date_col is not None else ""
 
-            # A populated cell in a separate credit column is money in;
-            # otherwise the debit/amount column applies, where a "Cr" suffix
-            # marks money in for single-column statements.
+            # A filled credit column is money in
             credit = (
                 _parse_amount(grid.get((row, credit_col), "")) if credit_col is not None else None
             )
@@ -186,7 +173,7 @@ async def _analyze(pdf_bytes: bytes):
     from azure.ai.documentintelligence.aio import DocumentIntelligenceClient
     from azure.core.credentials import AzureKeyCredential
 
-    # Key locally, identity in Azure.
+    # Key locally, identity in Azure
     if settings.doc_intelligence_key:
         credential = AzureKeyCredential(settings.doc_intelligence_key)
     else:
@@ -246,8 +233,7 @@ async def extract_transactions(pdf_bytes: bytes, blob_name: str) -> StatementExt
         raise ExtractionError("no transaction table found in the document")
 
     period = statement_period(result.content or "")
-    # Pages analysed is the plain check on whether the whole document was read:
-    # the free tier silently caps a document at its first two pages.
+    # Page count shows whether the free-tier cap cut the document short
     logger.info(
         "extracted %d rows from %d page(s), %d table(s); statement period %s",
         len(rows),

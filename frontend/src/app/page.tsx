@@ -1,4 +1,4 @@
-// Landing screen. The right-hand cards are a static illustration.
+// Landing screen; right-hand cards are static illustration
 
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";

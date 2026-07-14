@@ -1,6 +1,6 @@
 "use client";
 
-// Five-option radio list. Native inputs carry the ARIA semantics.
+// Five-option radio list
 
 interface RiskOption {
   value: 1 | 2 | 3 | 4 | 5;

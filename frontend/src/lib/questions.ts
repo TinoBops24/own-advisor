@@ -1,4 +1,4 @@
-// Static questionnaire content. Only typed answers are ever persisted.
+// Static questionnaire content; only typed answers are saved
 
 export type LivingArrangement = "renting" | "paying_mortgage" | "own_outright";
 export type DebtType =
@@ -62,7 +62,7 @@ export interface QuestionDef {
   type: FieldType;
   headline: string;
   // Wording that follows on from the living-arrangement answer, so the
-  // question names what the person actually pays.
+  // question names what the person pays
   headlineByArrangement?: Record<LivingArrangement, string>;
   subtext?: string;
   subtextByArrangement?: Record<LivingArrangement, string>;

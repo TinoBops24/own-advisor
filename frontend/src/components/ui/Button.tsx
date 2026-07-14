@@ -1,4 +1,4 @@
-// TailAdmin Button, re-themed to DESIGN.md tokens.
+// TailAdmin Button
 
 import React, { ReactNode } from "react";
 

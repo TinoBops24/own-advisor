@@ -1,6 +1,6 @@
 "use client";
 
-// Optional statement upload, step 5 of 5. Skipping is a first-class path.
+// Optional statement upload, step 5 of 5
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,7 +21,7 @@ export default function UploadPage() {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // A refresh loses the in-memory session. Restart is the honest path.
+  // A refresh loses the in-memory session; restart is safest
   if (state.sessionId === null) {
     if (typeof window !== "undefined") router.replace("/");
     return null;

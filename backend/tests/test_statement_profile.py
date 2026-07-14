@@ -32,7 +32,7 @@ def on_day(
     is_credit: bool = False,
 ) -> ClassifiedTransaction:
     # A transaction a fixed number of days after the statement start, so the
-    # 30-day window it lands in is obvious from the offset.
+    # offset makes the 30-day window clear
     day = (BASE + timedelta(days=offset)).isoformat()
     return txn("MERCHANT", amount, category, day, is_credit)
 
@@ -44,7 +44,7 @@ class TestStatementPeriod:
         assert profile.period_end == BASE + timedelta(days=20)
         assert profile.days_covered == 21
         assert profile.truncated is False
-        # The rows carried real years, so the period can be shown with one.
+        # The rows carried real years, so the period can be shown with one
         assert profile.year_known is True
 
     def test_header_period_is_reported_and_rows_still_drive_coverage(self):
@@ -52,24 +52,24 @@ class TestStatementPeriod:
         profile = build_profile([on_day(0, 1_000), on_day(25, 1_000)], start, end)
         assert profile.period_start == start
         assert profile.period_end == end
-        # Coverage is what we actually read (26 days), not what the header claims.
+        # Coverage is the rows read (26 days), not what the header claims
         assert profile.days_covered == 26
         assert profile.truncated is False
 
     def test_header_longer_than_extracted_rows_flags_truncation(self):
-        # Header says three months; the page cap gave us only the first three weeks.
+        # Header says three months; the page cap gave us only the first three weeks
         start, end = BASE, BASE + timedelta(days=89)
         rows = [on_day(0, 1_000), on_day(20, 1_000)]
         profile = build_profile(rows, start, end)
         assert profile.days_covered == 21
         assert profile.truncated is True
-        # A truncated statement can never adjust affordability.
+        # A truncated statement cannot adjust affordability
         assert profile.reliable is False
 
     def test_header_period_that_does_not_contain_the_rows_is_discarded(self):
         # Seen in a real Capitec statement: the regex matched a date range that
         # ends before the transactions even begin, so it is not the statement
-        # period and must not claim coverage or raise a truncation flag.
+        # period and does not claim coverage or raise a truncation flag
         bogus_start = BASE - timedelta(days=60)
         bogus_end = BASE - timedelta(days=2)
         profile = build_profile([on_day(0, 1_000), on_day(18, 1_000)], bogus_start, bogus_end)
@@ -83,7 +83,7 @@ class TestStatementPeriod:
         assert profile.year_known is False
 
     def test_yearless_rows_take_the_year_from_the_header(self):
-        # The upload path passes the header year into the date parser.
+        # The upload path passes the header year into the date parser
         parsed = parse_statement_dates(["04 Nov", "25 Nov"], default_year=2025)
         assert parsed == [date(2025, 11, 4), date(2025, 11, 25)]
 
@@ -125,8 +125,8 @@ class TestDateParsing:
 
 class TestCompleteWindows:
     def test_continuous_month_across_a_calendar_boundary_is_one_window(self):
-        # 6 Jun to 5 Jul: ~30 continuous days spanning a month boundary. The
-        # old calendar-bucket rule counted this as zero complete months.
+        # 6 Jun to 5 Jul: ~30 continuous days spanning a month boundary; the
+        # old calendar-bucket rule counted this as zero complete months
         rows = [
             txn("A", 1_000, Category.essential_living, "2026-06-06"),
             txn("B", 500, Category.transport, "2026-06-20"),
@@ -152,12 +152,12 @@ class TestCompleteWindows:
         ]
         profile = build_profile(rows)
         assert profile.complete_months == 3
-        # median([5000, 6000, 30100]); the mean would be 13700.
+        # median([5000, 6000, 30100]); the mean would be 13700
         assert profile.typical_living_spend == 6_000
 
     def test_one_complete_window_is_enough_to_adjust(self):
-        # A single month is the statement people actually download, so one
-        # complete window is the gate. Below that it stays advisory.
+        # A single month is the statement people usually download, so one
+        # complete window is the gate; below that it stays advisory
         profile = build_profile([on_day(0, 5_000), on_day(29, 3_000)])
         assert profile.complete_months == 1
         assert profile.reliable is True
@@ -180,7 +180,7 @@ class TestProfileFigures:
         assert profile.complete_months == 2
         assert profile.typical_housing_spend == 9_000
         assert profile.typical_debt_spend == 4_000
-        # Savings only in window 0, so the other window counts as zero.
+        # Savings only in window 0, so the other window counts as zero
         assert profile.typical_savings_transfers == 1_000
 
     def test_empty_and_zero_statements_have_no_profile(self):
@@ -195,7 +195,7 @@ class TestProfileFigures:
             on_day(10, 99_999, Category.essential_living, is_credit=True),  # money in
         ]
         profile = build_profile(rows)
-        # The credit counts as neither living spend nor classified debit spend.
+        # The credit counts as neither living spend nor classified debit spend
         assert profile.typical_living_spend == 5_550
         assert profile.classified_share == 1.0
 
@@ -211,9 +211,9 @@ class TestQualityGate:
 
     def test_unclassified_spend_still_counts_as_money_out(self):
         # Cash withdrawals and person-to-person transfers cannot be attributed
-        # to a category, but they still left the account. Classification is
-        # deliberately not a gate: the reconciliation compares total money out
-        # against what was declared, which needs no categories at all.
+        # to a category, but they still left the account; classification is
+        # not a gate: the reconciliation compares total money out
+        # against what was declared, which needs no categories at all
         rows = [
             on_day(0, 5_000),
             on_day(35, 6_000),
@@ -224,12 +224,12 @@ class TestQualityGate:
         assert profile.classified_share < 0.8
         assert profile.reliable is True
         assert profile.typical_unclassified_spend == 10_000
-        # The unattributable R20k is inside total money out, not lost.
+        # The unattributable R20k is inside total money out, not lost
         assert profile.typical_total_outflow == 15_550
 
     def test_savings_transfers_are_left_out_of_money_out(self):
         # That money is still the user's and could go to a bond instead, so
-        # counting it as spending would penalise saving.
+        # counting it as spending would penalise saving
         rows = [
             on_day(0, 5_000),
             on_day(35, 5_000),
@@ -250,5 +250,5 @@ class TestQualityGate:
         profile = build_profile(rows)
         assert profile.dated_share < 0.8
         assert profile.reliable is False
-        # Undated rows cannot be placed in a window, so they stay out of the medians.
+        # Undated rows cannot be placed in a window, so they stay out of the medians
         assert profile.typical_living_spend == 5_550

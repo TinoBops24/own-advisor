@@ -1,4 +1,4 @@
-# Upload PDF and extract rows.
+# Upload PDF and extract rows
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
@@ -43,8 +43,8 @@ async def upload_statement(
         db, session_id, extract.period_start, extract.period_end
     )
 
-    # Save before classification. Rows that omit the year take it from the
-    # statement period, so the stored dates are real rather than synthetic.
+    # Save before classification; rows that omit the year take it from the
+    # statement period, so the stored dates are real
     placeholders = [
         ClassifiedTransaction(
             **txn.model_dump(),

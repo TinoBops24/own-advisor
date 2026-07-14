@@ -1,5 +1,5 @@
--- Azure SQL schema.
--- Anonymous session.
+-- Azure SQL schema
+-- Anonymous session
 
 CREATE TABLE sessions (
     id UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
@@ -34,7 +34,7 @@ CREATE TABLE debts (
 );
 GO
 
--- Classified rows.
+-- Classified rows
 CREATE TABLE transactions (
     id INT IDENTITY PRIMARY KEY,
     session_id UNIQUEIDENTIFIER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
@@ -48,7 +48,7 @@ CREATE TABLE transactions (
 );
 GO
 
--- Saved score.
+-- Saved score
 CREATE TABLE scoring_results (
     id INT IDENTITY PRIMARY KEY,
     session_id UNIQUEIDENTIFIER NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
@@ -58,9 +58,9 @@ CREATE TABLE scoring_results (
 );
 GO
 
--- Purge lookup.
+-- Purge lookup
 CREATE INDEX ix_sessions_created_at ON sessions (created_at);
 GO
 
 -- Expired sessions are swept by the API when a new assessment starts,
--- so a sleeping serverless database is never woken just to purge.
+-- so a sleeping serverless database is not woken just to purge

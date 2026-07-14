@@ -1,6 +1,6 @@
 "use client";
 
-// Single context for the whole linear flow. No external state library.
+// Single context for the flow; no external state library
 
 import { createContext, useContext, useReducer } from "react";
 import { ExplanationContent } from "@/lib/api-client";
@@ -12,7 +12,7 @@ interface QuestionnaireState {
   answers: SessionAnswers;
   uploadedFile: File | null;
   sessionId: string | null;
-  // Kept here because /explain content is not persisted server-side.
+  // Kept here because /explain content is not persisted server-side
   explanation: ExplanationContent | null;
 }
 

@@ -1,5 +1,4 @@
-// Staged checklist shown while the pipeline runs.
-// Static presentation, safe under prefers-reduced-motion.
+// Staged checklist shown while the pipeline runs
 
 import { Check } from "lucide-react";
 

@@ -1,4 +1,4 @@
-// One validator per field type. Inline errors, no toasts.
+// One validator per field type; inline errors, no toasts
 
 import { QuestionDef, SessionAnswers } from "./questions";
 

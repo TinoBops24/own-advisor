@@ -1,7 +1,7 @@
 "use client";
 
-// Runs classify, score, explain in sequence, then opens the dashboard.
-// Stages mirror real calls; a minimum display time stops them flashing.
+// Runs classify, score, explain in sequence, then opens the dashboard
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -22,7 +22,7 @@ export default function ProcessingPage() {
   const hasStatement = state.uploadedFile !== null;
 
   // "Reading statement" is already done at upload time, so it renders
-  // complete immediately. It is omitted entirely when upload was skipped.
+  
   const stageLabels = [
     ...(hasStatement ? ["Reading statement", "Classifying transactions"] : []),
     "Scoring profile",
@@ -56,8 +56,7 @@ export default function ProcessingPage() {
       setFailed(detail);
       running.current = false;
     }
-    // stageLabels.length is derived from hasStatement, already a dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // stageLabels.length is derived from hasStatement
   }, [state.sessionId, hasStatement, dispatch, router]);
 
   useEffect(() => {

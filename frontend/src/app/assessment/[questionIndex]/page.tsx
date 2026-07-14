@@ -1,6 +1,6 @@
 "use client";
 
-// One question per screen. The URL index is the source of truth.
+// One question per screen
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -126,7 +126,7 @@ export default function AssessmentPage({
       router.push(`/assessment/${index + 1}`);
       return;
     }
-    // Final question: all answers go to the backend in one submit.
+    // Final question: all answers go to the backend in one submit
     setBusy(true);
     try {
       const sessionId = await submitQuestionnaire(state.answers);

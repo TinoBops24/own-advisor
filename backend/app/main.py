@@ -1,4 +1,4 @@
-# FastAPI app.
+# FastAPI app
 
 import logging
 
@@ -25,8 +25,8 @@ app.add_middleware(
 @app.exception_handler(OperationalError)
 async def db_unreachable(request: Request, exc: OperationalError) -> JSONResponse:
     # A serverless database resuming from auto-pause, or a firewall rule that
-    # does not cover the caller's IP, surfaces here as a raw driver error.
-    # One message for every route beats a stack trace reaching the user.
+    # does not cover the caller's IP, surfaces here as a raw driver error
+    # One message for every route beats a stack trace reaching the user
     logger.warning("database unreachable: %s", exc)
     return JSONResponse(
         status_code=503,

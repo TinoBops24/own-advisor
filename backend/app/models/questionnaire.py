@@ -1,4 +1,4 @@
-# Questionnaire models.
+# Questionnaire models
 
 from datetime import datetime
 from enum import Enum
@@ -38,14 +38,14 @@ class DebtEntry(BaseModel):
 
 
 class QuestionnaireCreate(BaseModel):
-    # Rand per month unless stated.
+    # Rand per month unless stated
 
     net_monthly_income: float = Field(..., gt=0, description="Net monthly income after deductions")
     living_arrangement: LivingArrangement
-    # What housing costs the user today. Buying replaces it with the bond and
-    # renting replaces it with the target rent, so it never enters the
+    # What housing costs the user today; buying replaces it with the bond and
+    # renting replaces it with the target rent, so it stays out of the
     # cash-flow maths: it grounds the comparison shown to the user and lets a
-    # statement's outflow be reconciled without counting rent twice.
+    # statement's outflow be reconciled without counting rent twice
     current_housing_cost: float = Field(
         0.0, ge=0, description="Current monthly rent or bond, including levies, rates and utilities"
     )
@@ -63,7 +63,7 @@ class QuestionnaireCreate(BaseModel):
 
 
 class QuestionnaireOut(BaseModel):
-    # New session response.
+    # New session response
 
     session_id: str
     created_at: datetime

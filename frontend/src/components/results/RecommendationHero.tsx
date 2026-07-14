@@ -1,5 +1,5 @@
 // Full-width verdict hero: the recommendation and the three cash-flow figures
-// that determine it. The factor scores live in "How we calculated this".
+// that determine it; factor scores live in "How we calculated this"
 
 import Badge from "@/components/ui/Badge";
 import { ScoringResult, Verdict } from "@/lib/api-client";
@@ -24,14 +24,14 @@ function subline(scoring: ScoringResult): string {
   return "The numbers are close enough that both options are workable — the detail below matters more than the verdict.";
 }
 
-// Green is reserved for money that is actually available; red for a shortfall.
+// Green is reserved for available money; red for a shortfall
 function moneyTone(value: number): string {
   return value < 0 ? "text-error" : "text-on-primary-container";
 }
 
 export default function RecommendationHero({ scoring }: { scoring: ScoringResult }) {
   // The gap is extra breathing room, so it reads green; unless even the better
-  // option runs short, where "more" is only "less bad".
+  // option runs short, where "more" is only "less bad"
   const betterOption = Math.max(scoring.buy_money_left, scoring.rent_money_left);
   const figures = [
     {
@@ -57,7 +57,7 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
   return (
     <section className="relative overflow-hidden rounded-2xl border border-outline-variant bg-surface shadow-sm">
       <div className="relative p-6 sm:p-8">
-        {/* Soft mint bloom top-right, bleeding off the card edge behind the copy. */}
+        {/* Soft mint bloom top-right, bleeding off the card edge behind the copy*/}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/30 blur-3xl"

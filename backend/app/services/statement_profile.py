@@ -1,5 +1,5 @@
-# Statement monthly profile.
-# Debit rows only in this phase; credits are money in.
+# Statement monthly profile
+# Debit rows only here; credits are money in
 
 from datetime import date, timedelta
 from math import ceil
@@ -8,33 +8,26 @@ from statistics import median
 from app.models.transaction import Category, ClassifiedTransaction, StatementProfile
 from app.services.dates import SYNTHETIC_BASE_YEAR, parse_statement_dates
 
-# Invented thresholds, see README. The gate that lets a statement adjust
-# affordability: one complete 30-day window (a single month is the statement
-# people actually download) with most spend dated, and nothing truncated.
-# Classification is deliberately NOT a gate: the adjustment reconciles total
-# money out against what was declared, which needs no categories at all.
+# Invented thresholds, see README
+# A statement adjusts affordability with one full 30-day window,
+# mostly dated rows, and no truncation
+# Classification is not a gate; this compares total outflow to what was declared
 WINDOW_DAYS = 30
 MIN_COMPLETE_MONTHS = 1
 MIN_DATED_SHARE = 0.8
 
-# Invented rule, see README. The stated period running this much longer than
-# the rows we extracted means pages were lost (the extraction page cap), so
-# the profile cannot be trusted to describe the whole statement.
+# Invented rule
+# A much longer stated period usually means extraction missed pages
 TRUNCATION_TOLERANCE_DAYS = 7
 
-# Rows may sit a couple of days outside a stated period (a transaction posted
-# just after the cut-off). Beyond that the header match was not the statement
-# period at all.
+# Transactions can post a few days after the statement cutoff
 PERIOD_EDGE_TOLERANCE_DAYS = 3
 
 LIVING_CATEGORIES = frozenset(
     {Category.essential_living, Category.transport, Category.non_essential}
 )
 
-# Money out is every debit except transfers to savings and investments: that
-# money is still the user's and could be redirected to a bond, so counting it
-# as spending would penalise saving. Cash withdrawals and transfers we could
-# not attribute stay in, because they left the account and are not available.
+# Exclude savings transfers so saving is not treated as spending
 OUTFLOW_CATEGORIES = frozenset(
     category for category in Category if category is not Category.savings_transfer
 )
@@ -43,11 +36,7 @@ OUTFLOW_CATEGORIES = frozenset(
 def _complete_windows(
     dated: list[tuple[ClassifiedTransaction, date]],
 ) -> tuple[int, list[dict[Category, float]]]:
-    # Statements follow a rolling cycle, not calendar months, so coverage is
-    # measured in 30-day windows from the first transaction. A window counts
-    # only when the statement spans it fully, so a partial trailing stretch
-    # cannot understate the typical figures. Returns (windows touched,
-    # per-category totals for each complete window).
+    # Statements use rolling cycles, so count full 30-day windows from the first row
     if not dated:
         return 0, []
     first = min(day for _, day in dated)
@@ -65,8 +54,7 @@ def _complete_windows(
 def _typical(windows: list[dict[Category, float]], *categories: Category) -> float | None:
     if not windows:
         return None
-    # Windows without spend in the group count as zero so the median is
-    # honest about irregular behaviour.
+    # Zero-fill gaps so the median is fair
     per_window = [sum(w.get(c, 0.0) for c in categories) for w in windows]
     return round(median(per_window), 2)
 
@@ -77,7 +65,7 @@ def _period_contains_rows(
     observed_start: date | None,
     observed_end: date | None,
 ) -> bool:
-    # No header period, or no dated rows to check it against: nothing to reject.
+    # Nothing to check without a header period or dated rows
     if period_start is None or period_end is None:
         return True
     if observed_start is None or observed_end is None:
@@ -93,8 +81,8 @@ def build_profile(
     period_start: date | None = None,
     period_end: date | None = None,
 ) -> StatementProfile | None:
-    # Debit rows only; credits are money in.
-    # period_start/end come from the statement header when it stated one.
+    # Debit rows only; credits are money in
+    # period_start/end come from the header when present
     debits = [txn for txn in transactions if not txn.is_credit]
     total_spend = sum(abs(txn.amount) for txn in debits)
     if total_spend == 0:
@@ -111,16 +99,12 @@ def build_profile(
     dated_share = dated_spend / total_spend
     classified_share = classified_spend / total_spend
 
-    # Coverage always comes from the rows we actually read, never the header:
-    # a truncated statement would otherwise claim months it never gave us.
+    # Coverage comes from rows read, not the header
     observed_start = min((day for _, day in dated), default=None)
     observed_end = max((day for _, day in dated), default=None)
     days_covered = (observed_end - observed_start).days + 1 if observed_start else 0
 
-    # A statement period has to contain the transactions the statement lists.
-    # When it does not, the header match was some other date range on the page
-    # (a card validity, an interest period), so it is discarded rather than
-    # trusted to claim coverage or truncation.
+    # Reject header periods that do not contain the rows
     if not _period_contains_rows(period_start, period_end, observed_start, observed_end):
         period_start = period_end = None
 
@@ -131,15 +115,12 @@ def build_profile(
     )
     truncated = stated_days is not None and stated_days - days_covered > TRUNCATION_TOLERANCE_DAYS
 
-    # A year is only real if the statement gave us one, in the header or on
-    # the rows. Otherwise the dates carry a synthetic year and must not be
-    # shown with it.
+    # Only mark the year as real when the statement gave us one
     year_known = period_start is not None or (
         observed_start is not None and observed_start.year != SYNTHETIC_BASE_YEAR
     )
 
-    # Everything that left the account over the period we could read, shown
-    # even when coverage is too short for a monthly figure.
+    # Total outflow for the period we could read
     outflow_in_period = sum(
         abs(txn.amount) for txn in debits if txn.category in OUTFLOW_CATEGORIES
     )

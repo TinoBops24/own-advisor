@@ -1,6 +1,6 @@
 "use client";
 
-// PDF drag-and-drop with click-to-browse. Single file.
+// PDF drag-and-drop with click-to-browse, single file
 
 import { useRef, useState } from "react";
 import { Upload, X } from "lucide-react";

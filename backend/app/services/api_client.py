@@ -1,5 +1,5 @@
-# LLM client.
-# Returns None on failure. The deterministic calculation never depends on it.
+# LLM client
+# Returns None on failure; the calculation does not depend on it
 
 import asyncio
 import json
@@ -19,14 +19,13 @@ logger = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 BACKOFF_BASE_SECONDS = 1.0
-# A one-line classification returns in a few seconds. Waiting 30 for it only
-# stretches the wait when the provider is misconfigured or down.
+# A one-line classification should return fast
 REQUEST_TIMEOUT_SECONDS = 12.0
 
 COHERE_CHAT_URL = "https://api.cohere.com/v2/chat"
 
 TAXONOMY = ", ".join(c.value for c in Category)
-
+# LLM prompt for recommendation explanations
 CLASSIFY_PROMPT = """Classify this South African bank transaction description.
 
 Description: "{description}"
@@ -120,8 +119,7 @@ def _time_horizon_reason(years: float) -> str:
     return "You plan to stay for at least six years, giving you more time to spread the upfront costs of buying."
 
 
-# A renting position below this share of income is a thin buffer: renting still
-# wins, but the honest next step is a cheaper rental, not just a bigger deposit.
+# Below this income share, renting still wins but the buffer is thin
 RENT_BUFFER_SHARE = 0.15
 
 
@@ -187,19 +185,19 @@ def build_fallback_explanation(
 
 
 class CategoryReply(BaseModel):
-    # Keep LLM inside taxonomy.
+    # Keep LLM replies inside the taxonomy
 
     category: Category
     confidence: float = Field(0.65, ge=0, le=1)
 
 
 def _backoff(attempt: int) -> float:
-    # Backoff with jitter.
+    # Backoff with jitter
     return BACKOFF_BASE_SECONDS * (2**attempt) + random.uniform(0, 0.5)
 
 
 def _retry_delay(response: httpx.Response, attempt: int) -> float:
-    # Use Retry-After if present.
+    # Use Retry-After when present
     retry_after = response.headers.get("Retry-After", "")
     if retry_after.isdigit():
         return float(retry_after)
@@ -207,7 +205,7 @@ def _retry_delay(response: httpx.Response, attempt: int) -> float:
 
 
 def _text_from_response(data: dict) -> str | None:
-    # Support Cohere and OpenAI shapes.
+    # Support Cohere and OpenAI response shapes
     message = data.get("message")
     if message:
         parts = message.get("content") or []
@@ -250,8 +248,7 @@ class LLMClient:
 
         for attempt in range(MAX_ATTEMPTS):
             try:
-                # The app must not inherit an unrelated shell proxy setting:
-                # production requests go directly to the configured LLM endpoint.
+                # Avoid stray shell proxy settings
                 async with httpx.AsyncClient(
                     timeout=REQUEST_TIMEOUT_SECONDS, trust_env=False
                 ) as client:
@@ -266,8 +263,7 @@ class LLMClient:
                 logger.info("llm call %d ok (provider=%s)", self.calls_made, settings.llm_provider)
                 return _text_from_response(response.json())
 
-            # 422 from Cohere is a transient "no valid response"; the same
-            # input usually succeeds on a retry, so treat it like a rate limit.
+            # Cohere 422s often have no valid response, so retry them like rate limits
             if response.status_code in (422, 429) or response.status_code >= 500:
                 await asyncio.sleep(_retry_delay(response, attempt))
                 continue
@@ -277,7 +273,7 @@ class LLMClient:
         return None
 
     async def classify_description(self, description: str) -> CategoryReply | None:
-        # Last classifier tier.
+        # Last classifier tier
         text = await self._chat(CLASSIFY_PROMPT.format(description=description, taxonomy=TAXONOMY))
         if text is None:
             return None
@@ -357,10 +353,7 @@ class LLMClient:
             _rand(result.target_rent),
             _rand(savings_after_deposit),
         }
-        # The model groups thousands its own way ("R10,345", "R 10 345", "R10345"),
-        # so compare on the digits alone. Matching the exact rendering of _rand
-        # would let an invented figure through simply by being punctuated
-        # differently, which defeats the whole check.
+        # The model formats thousands its own way, so compare digits only
         allowed_digits = {re.sub(r"\D", "", amount) for amount in allowed_amounts}
         mentioned_digits = [
             re.sub(r"\D", "", amount) for amount in re.findall(r"R\s*[\d][\d,. ]*", model_copy)
@@ -374,9 +367,7 @@ class LLMClient:
         if not summary or not reasons:
             return None
 
-        # The heading and the next step stay application-controlled: the model
-        # only supplies the summary and the reasons, so it cannot invent a
-        # verdict heading or push an action of its own.
+        # Keep the heading and next step app-controlled
         deterministic = build_fallback_explanation(result, questionnaire)
         return ExplanationContent(
             title=deterministic.title,

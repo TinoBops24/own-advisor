@@ -1,11 +1,11 @@
-# Statement date parsing.
-# Shared by extraction (statement period header) and profiling (row dates).
+# Statement date parsing
+# Shared by extraction (statement period header) and profiling (row dates)
 
 import re
 from datetime import date
 
-# Year-less rows fall back to this only when the statement never states a
-# year anywhere. Buckets stay distinct; only relative months matter then.
+# Year-less rows fall back to this when the statement has no stated
+# year anywhere; buckets stay distinct and only relative months matter then
 SYNTHETIC_BASE_YEAR = 2000
 
 _MONTH_NAMES = {
@@ -27,15 +27,15 @@ def _full_year(raw: str) -> int:
 
 
 def date_components(raw: str | None) -> tuple[int | None, int, int] | None:
-    # Returns (year or None, month, day). Year is None for year-less formats
-    # like "03 MAR"; the caller supplies one.
+    # Returns (year or None, month, day); year is None for year-less formats
+    # like "03 MAR"; the caller supplies one
     text = re.sub(r"\s+", " ", (raw or "").strip().upper())
     if not text:
         return None
     if match := _YMD.match(text):
         return int(match.group(1)), int(match.group(2)), int(match.group(3))
     if match := _DMY.match(text):
-        # Day first, the South African convention.
+        # Day first, the South African convention
         return _full_year(match.group(3)), int(match.group(2)), int(match.group(1))
     if match := _DAY_MONTHNAME.match(text):
         month = _MONTH_NAMES.get(match.group(2)[:3])
@@ -47,7 +47,7 @@ def date_components(raw: str | None) -> tuple[int | None, int, int] | None:
 
 
 def parse_date(raw: str | None) -> date | None:
-    # A single date that must carry its own year, as statement headers do.
+    # A single date that must carry its own year, as statement headers do
     components = date_components(raw)
     if components is None or components[0] is None:
         return None
@@ -61,11 +61,9 @@ def parse_date(raw: str | None) -> date | None:
 def parse_statement_dates(
     raw_dates: list[str | None], default_year: int | None = None
 ) -> list[date | None]:
-    # Statements list rows chronologically, so year-less dates take the last
-    # seen year and roll over when the month number drops (Dec to Jan).
-    # default_year comes from the statement period header when the rows
-    # themselves omit the year, which keeps the dates real rather than
-    # synthetic.
+    # Rows are chronological, so year-less dates inherit the last seen year
+    # and roll over when the month drops (Dec to Jan); default_year comes
+    # from the statement header when the rows themselves have none
     out: list[date | None] = []
     year: int | None = None
     last_month: int | None = None

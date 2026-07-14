@@ -1,5 +1,5 @@
-# Hand-labelled classifier tests.
-# Fails below 85 percent.
+# Hand-labelled classifier tests
+# Fails below 85 percent
 
 import asyncio
 
@@ -14,13 +14,13 @@ from app.services.classifier import (
 RULES = load_rules()
 
 LABELLED_CASES = [
-    # Exact.
+    # Exact
     ("GAUTRAIN", None, Category.transport),
     ("VALR", None, Category.savings_transfer),
     ("NETFLIX", None, Category.non_essential),
     ("ESKOM", None, Category.housing_cost),
     ("EE-TFSA", None, Category.savings_transfer),
-    # Merchant with extra text.
+    # Merchant with extra text
     ("ENGEN AIRPORT MOTORS     00000", None, Category.transport),
     ("SHELL SANDHURST          Johan", None, Category.transport),
     ("UBER *TRIP HELP.UBER.COM", None, Category.transport),
@@ -35,13 +35,13 @@ LABELLED_CASES = [
     ("SPOTIFY P2E5D8", None, Category.non_essential),
     ("TAKEALOT.COM JHB", None, Category.non_essential),
     ("MULTICHOICE SUBSCRIPTION", None, Category.non_essential),
-    # Groceries and pharmacy are essential, not discretionary.
+    # Groceries and pharmacy are essential, not discretionary
     ("POS Purchase PNP Fam Rondebosch 400738*7016", None, Category.essential_living),
     ("Spar Craighall Park", None, Category.essential_living),
     ("Dischem Victory Park", None, Category.essential_living),
     ("CLICKS ROSEBANK MALL", None, Category.essential_living),
     ("POS Purchase Vcare Rustenburg Ph", None, Category.essential_living),
-    # Restaurants and takeaways stay discretionary.
+    # Restaurants and takeaways stay discretionary
     ("POS Purchase Nandos Rondebosch U", None, Category.non_essential),
     ("POS Purchase Butler'S Pizza", None, Category.non_essential),
     ("POS Purchase Kauai Rondebosch", None, Category.non_essential),
@@ -52,15 +52,15 @@ LABELLED_CASES = [
     ("ESKOM PREPAID KRUGERSDORP", None, Category.housing_cost),
     ("PP*franc Group5223630003629767", None, Category.savings_transfer),
     ("ALLAN GRAY INV DEBIT", None, Category.savings_transfer),
-    # Short row.
+    # Short row
     ("NEDBANK HOME", None, Category.debt_servicing),
-    # Fuzzy.
+    # Fuzzy
     ("COJ PARKHURST", None, Category.housing_cost),
     ("JOHANNESBURG CITY MUNIC ACC", None, Category.housing_cost),
-    # MCC fallback.
+    # MCC fallback
     ("MEGA MART SANDTON", 5411, Category.essential_living),
     ("PARKADE LEVEL 3", 7523, Category.transport),
-    # Keyword fallback.
+    # Keyword fallback
     ("FINANCE CHARGE", None, Category.debt_servicing),
     ("PERSONAL LOAN REPAYMENT", None, Category.debt_servicing),
     ("PETROL WORLD BRAKPAN", None, Category.transport),
@@ -70,7 +70,7 @@ LABELLED_CASES = [
     ("MUNICIPALITY OF EKURHULENI", None, Category.housing_cost),
     ("32 DAY NOTICE TRANSFER", None, Category.savings_transfer),
     ("TOPUP", None, Category.savings_transfer),
-    # No match.
+    # No match
     ("XJ7 CONSULTING", None, Category.uncategorised),
 ]
 
@@ -169,6 +169,6 @@ def test_totals_exclude_credits():
     ]
     classified = asyncio.run(classify_batch(txns, RULES))
     totals = totals_by_category(classified)
-    # Money in is not spending, so it lands in no category total.
+    # Money in is not spending, so it lands in no category total
     assert totals[Category.transport] == 120.0
     assert sum(totals.values()) == 120.0
