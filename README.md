@@ -28,6 +28,4 @@ npm install
 npm run dev
 ```
 
-The application requires the relevant environment variables to be configured in `backend/.env`.
-
 > Buy or Rent Advisor is a decision-support tool and does not constitute financial advice or home-loan approval.
