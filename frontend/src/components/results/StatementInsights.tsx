@@ -65,7 +65,7 @@ function incomeNote(scoring: ScoringResult): string | null {
     case "below_declared":
       return `Less money came into this account each month (${randFormat(observed)}) than the ${declared} you entered, so your salary is likely paid into another account. Your declared income was used.`;
     case "above_declared":
-      return `More money came into this account each month (${randFormat(observed)}) than the ${declared} you entered, which usually means transfers or refunds rather than extra salary. Your declared income was used.`;
+      return `More money came into this account each month (${randFormat(observed)}) than the ${declared} you entered, which usually means transfers, refunds or incoming EFTs rather than extra salary. Your declared income was used.`;
     default:
       return null;
   }

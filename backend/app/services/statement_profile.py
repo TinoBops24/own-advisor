@@ -23,6 +23,9 @@ TRUNCATION_TOLERANCE_DAYS = 7
 # Transactions can post a few days after the statement cutoff
 PERIOD_EDGE_TOLERANCE_DAYS = 3
 
+# Fold a short month-end tail into the last window
+REMAINDER_FOLD_DAYS = 3
+
 LIVING_CATEGORIES = frozenset(
     {Category.essential_living, Category.transport, Category.non_essential}
 )
@@ -35,6 +38,14 @@ OUTFLOW_CATEGORIES = frozenset(
 )
 
 
+def _window_index(day: date, anchor: date, complete: int, span_days: int) -> int | None:
+    # Keep 31-day statements in one window
+    index = (day - anchor).days // WINDOW_DAYS
+    if index == complete and span_days % WINDOW_DAYS <= REMAINDER_FOLD_DAYS:
+        index = complete - 1
+    return index if 0 <= index < complete else None
+
+
 def _complete_windows(
     dated: list[tuple[ClassifiedTransaction, date]],
     anchor: date,
@@ -44,8 +55,8 @@ def _complete_windows(
     complete = span_days // WINDOW_DAYS
     windows: list[dict[Category, float]] = [{} for _ in range(complete)]
     for txn, day in dated:
-        index = (day - anchor).days // WINDOW_DAYS
-        if 0 <= index < complete:
+        index = _window_index(day, anchor, complete, span_days)
+        if index is not None:
             window = windows[index]
             window[txn.category] = window.get(txn.category, 0.0) + abs(txn.amount)
     return ceil(span_days / WINDOW_DAYS), windows, complete
@@ -60,15 +71,18 @@ def _typical(windows: list[dict[Category, float]], *categories: Category) -> flo
 
 
 def _typical_income(
-    credits: list[tuple[ClassifiedTransaction, date]], anchor: date | None, complete: int
+    credits: list[tuple[ClassifiedTransaction, date]],
+    anchor: date | None,
+    complete: int,
+    span_days: int,
 ) -> float | None:
     # Bucket credits into the statement windows
     if anchor is None or complete == 0:
         return None
     per_window = [0.0] * complete
     for txn, day in credits:
-        index = (day - anchor).days // WINDOW_DAYS
-        if 0 <= index < complete:
+        index = _window_index(day, anchor, complete, span_days)
+        if index is not None:
             per_window[index] += abs(txn.amount)
     return round(median(per_window), 2)
 
@@ -119,8 +133,10 @@ def build_profile(
     dated_share = dated_spend / total_spend
     classified_share = classified_spend / total_spend
 
-    observed_start = min((day for _, day in dated), default=None)
-    observed_end = max((day for _, day in dated), default=None)
+    # Credits can extend the observed period
+    all_days = [day for _, day in dated] + [day for _, day in dated_credits]
+    observed_start = min(all_days, default=None)
+    observed_end = max(all_days, default=None)
     rows_days = (observed_end - observed_start).days + 1 if observed_start else 0
 
     # Reject header periods that do not contain the rows
@@ -173,7 +189,7 @@ def build_profile(
         ),
         outflow_in_period=round(outflow_in_period, 2),
         income_in_period=round(income_in_period, 2),
-        typical_monthly_income=_typical_income(dated_credits, anchor, complete),
+        typical_monthly_income=_typical_income(dated_credits, anchor, complete, days_covered),
         typical_total_outflow=_typical(windows, *OUTFLOW_CATEGORIES),
         typical_living_spend=_typical(windows, *LIVING_CATEGORIES),
         typical_housing_spend=_typical(windows, Category.housing_cost),

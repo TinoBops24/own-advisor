@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from collections import Counter
 from datetime import date
 from statistics import median
 
@@ -159,10 +160,46 @@ def list_transactions(db: Session, session_id: str) -> list[ClassifiedTransactio
     ]
 
 
+def _transfer_key(txn: ClassifiedTransaction) -> tuple[str, float, str] | None:
+    if txn.date is None:
+        return None
+    return normalise(txn.description), abs(txn.amount), txn.date
+
+
+def drop_internal_transfers(
+    transactions: list[ClassifiedTransaction],
+) -> list[ClassifiedTransaction]:
+    # Match same-day credit/debit pairs
+    # Keeps internal transfers out of income and spend
+    credits: Counter = Counter()
+    debits: Counter = Counter()
+    for txn in transactions:
+        key = _transfer_key(txn)
+        if key is not None:
+            (credits if txn.is_credit else debits)[key] += 1
+
+    paired = {key: min(credits[key], debits[key]) for key in credits.keys() & debits.keys()}
+    if not paired:
+        return transactions
+
+    # Keep extra unmatched rows
+    unpaired_credits = dict(paired)
+    unpaired_debits = dict(paired)
+    kept: list[ClassifiedTransaction] = []
+    for txn in transactions:
+        key = _transfer_key(txn)
+        outstanding = unpaired_credits if txn.is_credit else unpaired_debits
+        if key is not None and outstanding.get(key, 0) > 0:
+            outstanding[key] -= 1
+            continue
+        kept.append(txn)
+    return kept
+
+
 def statement_monthly_debt(transactions: list[ClassifiedTransaction]) -> float | None:
     # Count each recurring debt debit order once
     groups: dict[str, list[float]] = {}
-    for txn in transactions:
+    for txn in drop_internal_transfers(transactions):
         if txn.category is Category.debt_servicing and not txn.is_credit:
             groups.setdefault(normalise(txn.description), []).append(abs(txn.amount))
     if not groups:
@@ -173,7 +210,11 @@ def statement_monthly_debt(transactions: list[ClassifiedTransaction]) -> float |
 def profile_for_session(
     db: Session, row: SessionRow, transactions: list[ClassifiedTransaction]
 ):
-    return build_profile(transactions, row.statement_period_start, row.statement_period_end)
+    return build_profile(
+        drop_internal_transfers(transactions),
+        row.statement_period_start,
+        row.statement_period_end,
+    )
 
 
 def compute_for_session(db: Session, row: SessionRow) -> ScoringResult:
