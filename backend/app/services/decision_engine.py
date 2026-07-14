@@ -247,5 +247,8 @@ def compute_score(
         statement_monthly_debt=(
             round(statement_monthly_debt, 2) if statement_monthly_debt is not None else None
         ),
+        # Which side of the max() above actually supplied the figure. On a tie
+        # the declared answer stands, so this is a strict comparison.
+        debt_from_statement=(statement_monthly_debt or 0.0) > declared_debt,
         statement_debt_discrepancy=declared_debt == 0 and bool(statement_monthly_debt),
     )

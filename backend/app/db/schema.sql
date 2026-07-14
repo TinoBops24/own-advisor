@@ -62,13 +62,5 @@ GO
 CREATE INDEX ix_sessions_created_at ON sessions (created_at);
 GO
 
--- Delete old sessions.
--- Child rows delete too.
--- API also runs this hourly.
-CREATE PROCEDURE purge_expired_sessions
-AS
-BEGIN
-    DELETE FROM sessions
-    WHERE created_at < DATEADD(HOUR, -24, SYSUTCDATETIME());
-END;
-GO
+-- Expired sessions are swept by the API when a new assessment starts,
+-- so a sleeping serverless database is never woken just to purge.

@@ -1,12 +1,15 @@
 # Session persistence.
 
+import logging
 import uuid
 from datetime import date
 from statistics import median
 
-from sqlalchemy import delete
+from sqlalchemy import delete, text
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.config import SESSION_TTL_HOURS
 from app.db.session import DebtRow, ScoringRow, SessionRow, TransactionRow
 from app.models.questionnaire import DebtEntry, DebtType, LivingArrangement, QuestionnaireCreate
 from app.models.scoring import ScoringResult
@@ -16,8 +19,36 @@ from app.services.classifier import normalise
 from app.services.dates import parse_statement_dates
 from app.services.statement_profile import build_profile
 
+logger = logging.getLogger(__name__)
+
+
+def purge_expired(db: Session) -> None:
+    # Swept when a new assessment starts, not on a timer. A timer would query a
+    # serverless database that is meant to be asleep, keeping it awake and
+    # burning compute; this only runs when the database is already in use.
+    # Child rows cascade.
+    try:
+        db.execute(
+            text(
+                "DELETE FROM sessions "
+                "WHERE created_at < DATEADD(HOUR, -:hours, SYSUTCDATETIME())"
+            ),
+            {"hours": SESSION_TTL_HOURS},
+        )
+        db.commit()
+    except OperationalError:
+        # The database itself is unreachable. That is not a retention problem,
+        # and the app-wide handler turns it into a clean 503, so let it through
+        # rather than logging it here as a purge failure.
+        raise
+    except SQLAlchemyError:
+        # Retention is best-effort: never fail a user's assessment over it.
+        db.rollback()
+        logger.warning("session purge failed", exc_info=True)
+
 
 def create(db: Session, payload: QuestionnaireCreate) -> SessionRow:
+    purge_expired(db)
     row = SessionRow(
         income=payload.net_monthly_income,
         savings=payload.liquid_savings,

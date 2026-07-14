@@ -89,6 +89,8 @@ class ScoringResult(BaseModel):
     debt_tenure_classification: DebtTenureClass
     has_ongoing_debt: bool
     statement_monthly_debt: float | None = None
+    # True when the statement's debt figure beat the declared one and was used.
+    debt_from_statement: bool = False
     statement_debt_discrepancy: bool = False
 
 

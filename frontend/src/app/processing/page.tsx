@@ -80,7 +80,7 @@ export default function ProcessingPage() {
         <div className="mx-auto max-w-xl rounded-lg bg-surface p-6 shadow-card md:p-10">
           <h1 className="text-display-lg-mobile text-on-surface">Working on your answer</h1>
           <p className="mt-3 text-body-lg text-on-surface-variant">
-            The verdict is computed by transparent formulas, then explained in plain English.
+            We crunch the numbers, then provide a simple recommendation for you to follow.
           </p>
           <div className="mt-8">
             {failed === null ? (

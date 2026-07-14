@@ -1,6 +1,7 @@
 # Transaction classifier.
 # Tiers run in order.
 
+import asyncio
 import json
 import re
 from collections import Counter
@@ -13,7 +14,7 @@ from app.models.transaction import (
     SourceTier,
 )
 
-RULES_PATH = Path(__file__).resolve().parent.parent / "data" / "category_rules.json"
+RULES_PATH = Path(__file__).resolve().parent.parent / "rules" / "category_rules.json"
 
 # Reference thresholds.
 DICT_ACCEPT_SCORE = 0.5      # Keep merchant hits at this score.
@@ -23,6 +24,10 @@ LLM_THRESHOLD = 0.55         # Try LLM below this.
 SUBSTRING_MIN_LENGTH = 4     # Avoid tiny refs like BP.
 FUZZY_MIN_JACCARD = 0.4      # Minimum token overlap.
 MCC_CONFIDENCE = 0.75
+
+# LLM fallback calls in flight at once. Every row is still classified; this
+# only stops them queueing behind one another.
+LLM_CONCURRENCY = 8
 
 
 def normalise(text: str) -> str:
@@ -88,9 +93,10 @@ def _match_keywords(description: str, rules: dict) -> tuple[Category, float, Sou
     return None
 
 
-async def classify_transaction(
-    txn: ExtractedTransaction, rules: dict, llm=None
-) -> ClassifiedTransaction:
+def _match_rules(
+    txn: ExtractedTransaction, rules: dict
+) -> tuple[Category, float, SourceTier]:
+    # The three local tiers. No network, so this runs for every row.
     category, confidence, tier = Category.uncategorised, 0.0, SourceTier.unmatched
 
     # 1. Merchant rules.
@@ -109,6 +115,14 @@ async def classify_transaction(
         if kw_hit and kw_hit[1] > confidence:
             category, confidence, tier = kw_hit
 
+    return category, confidence, tier
+
+
+async def classify_transaction(
+    txn: ExtractedTransaction, rules: dict, llm=None
+) -> ClassifiedTransaction:
+    category, confidence, tier = _match_rules(txn, rules)
+
     # 4. LLM fallback.
     if confidence < LLM_THRESHOLD and llm is not None:
         reply = await llm.classify_description(txn.description)
@@ -120,10 +134,56 @@ async def classify_transaction(
     )
 
 
+async def _llm_categories(
+    descriptions: list[str], llm
+) -> dict[str, tuple[Category, float, SourceTier]]:
+    # One call per distinct description, several in flight at once. Statements
+    # repeat the same merchant many times, so asking once per row would pay for
+    # the same answer over and over and would run them one after another.
+    gate = asyncio.Semaphore(LLM_CONCURRENCY)
+
+    async def ask(description: str):
+        async with gate:
+            return description, await llm.classify_description(description)
+
+    replies = await asyncio.gather(*(ask(text) for text in descriptions))
+    return {
+        description: (reply.category, reply.confidence, SourceTier.llm_fallback)
+        for description, reply in replies
+        if reply is not None
+    }
+
+
 async def classify_batch(
     transactions: list[ExtractedTransaction], rules: dict, llm=None
 ) -> list[ClassifiedTransaction]:
-    classified = [await classify_transaction(txn, rules, llm) for txn in transactions]
+    # Local rules first: they need no network and settle most rows.
+    matched = [_match_rules(txn, rules) for txn in transactions]
+
+    # Every row the rules could not place still gets an answer; the work is
+    # just shared across rows that say the same thing. Rows are keyed the same
+    # way the merchant tiers and the recurring count key them, so descriptions
+    # that differ only by punctuation or spacing cost a single call, not one
+    # each.
+    if llm is not None:
+        unresolved = {
+            normalise(txn.description)
+            for txn, (_, confidence, _) in zip(transactions, matched)
+            if confidence < LLM_THRESHOLD
+        }
+        if unresolved:
+            replies = await _llm_categories(sorted(unresolved), llm)
+            matched = [
+                replies.get(normalise(txn.description), hit)
+                for txn, hit in zip(transactions, matched)
+            ]
+
+    classified = [
+        ClassifiedTransaction(
+            **txn.model_dump(), category=category, confidence=confidence, source_tier=tier
+        )
+        for txn, (category, confidence, tier) in zip(transactions, matched)
+    ]
 
     # Mark repeated descriptions.
     counts = Counter(normalise(txn.description) for txn in transactions)

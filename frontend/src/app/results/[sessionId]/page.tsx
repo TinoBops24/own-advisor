@@ -22,11 +22,12 @@ import {
 } from "@/lib/api-client";
 import { randFormat } from "@/lib/format";
 
-const FACTOR_LABELS: [keyof FactorScores, string][] = [
-  ["disposable_income", "Disposable income"],
-  ["time_horizon", "Time horizon"],
-  ["job_city_stability", "Job & city stability"],
-  ["risk_appetite", "Risk appetite"],
+// Weights mirror the backend's WEIGHTS in app/config.py.
+const FACTOR_LABELS: [keyof FactorScores, string, number][] = [
+  ["disposable_income", "Disposable income", 40],
+  ["time_horizon", "Time horizon", 25],
+  ["job_city_stability", "Job & city stability", 25],
+  ["risk_appetite", "Risk appetite", 10],
 ];
 
 function debtTenureLabel(scoring: ScoringResult): string {
@@ -67,7 +68,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
         <AppHeader />
         <main className="mx-auto max-w-xl px-5 py-16 text-center">
           <h1 className="text-headline-md text-on-surface">This result is not available</h1>
-          <p className="mt-3 text-on-surface-variant">{error} Results are kept for 24 hours only.</p>
+          <p className="mt-3 text-on-surface-variant">{error} Results are kept for 2 hours only.</p>
           <Link href="/" className="mt-6 inline-block">
             <Button>Start a new assessment</Button>
           </Link>
@@ -104,13 +105,17 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
     { label: "Interest rate", value: `${scoring.bond.annual_rate}%` },
     { label: "Monthly maintenance provision", value: randFormat(scoring.maintenance_provision) },
   ];
+
   // Everything else lives behind "View full calculation".
   const fullCalculation: Metric[] = [
     { label: "Bond amount (price less deposit)", value: randFormat(scoring.bond.principal) },
     { label: "Term", value: `${scoring.bond.term_years} years` },
-    { label: "Monthly debt (declared or statement)", value: randFormat(scoring.total_monthly_debt) },
     {
-      label: "Monthly living costs (declared or statement)",
+      label: `Monthly debt (${scoring.debt_from_statement ? "statement" : "declared"})`,
+      value: randFormat(scoring.total_monthly_debt),
+    },
+    {
+      label: `Monthly living costs (${scoring.statement_adjusted_expenses ? "statement" : "declared"})`,
       value: randFormat(scoring.effective_living_expenses),
     },
     { label: "Debt tenure", value: debtTenureLabel(scoring) },
@@ -199,13 +204,19 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
                 desc="The factor scores behind the recommendation."
               >
                 <div className="flex flex-col gap-4">
-                  {FACTOR_LABELS.map(([key, label]) => (
-                    <FactorStatBar key={key} label={label} score={scoring.factor_scores[key]} />
+                  {FACTOR_LABELS.map(([key, label, weight]) => (
+                    <FactorStatBar
+                      key={key}
+                      label={label}
+                      score={scoring.factor_scores[key]}
+                      hint={`Counts for ${weight}% of the overall score`}
+                    />
                   ))}
                 </div>
                 <p className="mt-5 max-w-prose border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-                  These four factors combine into an overall score of {scoring.composite_score} /
-                  100 ({scoring.recommendation_strength} recommendation strength).
+                  Each factor contributes by the weight shown under it, combining into an overall
+                  score of {scoring.composite_score} / 100 ({scoring.recommendation_strength}{" "}
+                  recommendation strength).
                 </p>
               </Disclosure>
             </div>

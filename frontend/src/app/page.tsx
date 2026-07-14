@@ -43,7 +43,7 @@ export default function LandingPage() {
             <p className="text-sm leading-6 text-on-surface-variant">
               Your bank statement is never stored. We read it in the moment to classify your
               spending, then delete it the second your results are ready. Everything else is
-              purged within 24 hours.
+              purged within 2 hours.
             </p>
           </aside>
         </div>
