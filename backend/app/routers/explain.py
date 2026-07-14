@@ -1,5 +1,7 @@
 # Explain score
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -8,6 +10,8 @@ from app.deps import get_db
 from app.models.scoring import ExplainRequest, ExplanationResponse
 from app.services import session_service
 from app.services.api_client import LLMClient, build_fallback_explanation
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["explain"])
 
@@ -27,7 +31,8 @@ async def explain(payload: ExplainRequest, db: Session = Depends(get_db)):
 
     content = await LLMClient().explain(scoring, questionnaire, profile)
     if content is None:
-        # The LLM is optional; fallback copy keeps the page filled
+        # Log fallback use
+        logger.warning("explanation fell back for session %s", payload.session_id)
         return ExplanationResponse(
             session_id=payload.session_id,
             generated=False,
