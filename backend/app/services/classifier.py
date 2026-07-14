@@ -120,6 +120,15 @@ def _match_rules(
 async def classify_transaction(
     txn: ExtractedTransaction, rules: dict, llm=None
 ) -> ClassifiedTransaction:
+    # Credits skip spending classification
+    if txn.is_credit:
+        return ClassifiedTransaction(
+            **txn.model_dump(),
+            category=Category.income,
+            confidence=1.0,
+            source_tier=SourceTier.credit,
+        )
+
     category, confidence, tier = _match_rules(txn, rules)
 
     # 4 LLM fallback
@@ -151,23 +160,28 @@ async def _llm_categories(
     }
 
 
+CREDIT_HIT = (Category.income, 1.0, SourceTier.credit)
+
+
 async def classify_batch(
     transactions: list[ExtractedTransaction], rules: dict, llm=None
 ) -> list[ClassifiedTransaction]:
-    # Local rules first; they settle most rows
-    matched = [_match_rules(txn, rules) for txn in transactions]
+    # Credits skip the classifier
+    matched = [
+        CREDIT_HIT if txn.is_credit else _match_rules(txn, rules) for txn in transactions
+    ]
 
     # Share LLM work across rows with the same cleaned description
     if llm is not None:
         unresolved = {
             normalise(txn.description)
             for txn, (_, confidence, _) in zip(transactions, matched)
-            if confidence < LLM_THRESHOLD
+            if not txn.is_credit and confidence < LLM_THRESHOLD
         }
         if unresolved:
             replies = await _llm_categories(sorted(unresolved), llm)
             matched = [
-                replies.get(normalise(txn.description), hit)
+                hit if txn.is_credit else replies.get(normalise(txn.description), hit)
                 for txn, hit in zip(transactions, matched)
             ]
 
@@ -186,7 +200,7 @@ async def classify_batch(
 
 
 def totals_by_category(transactions: list[ClassifiedTransaction]) -> dict[Category, float]:
-    # Stable chart totals; credits are money in
+    # Stable chart totals
     totals = {category: 0.0 for category in Category}
     for txn in transactions:
         if txn.is_credit:

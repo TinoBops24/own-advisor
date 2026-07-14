@@ -8,7 +8,9 @@ from pydantic import BaseModel, Field
 
 class Category(str, Enum):
     # Fixed category list
+    # Credits use the income category
 
+    income = "income"
     housing_cost = "housing_cost"
     transport = "transport"
     debt_servicing = "debt_servicing"
@@ -21,6 +23,7 @@ class Category(str, Enum):
 class SourceTier(str, Enum):
     # Classifier tier
 
+    credit = "credit"
     exact = "exact"
     prefix = "prefix"
     reverse_prefix = "reverse_prefix"
@@ -54,7 +57,7 @@ class ClassifiedTransaction(ExtractedTransaction):
 
 class StatementProfile(BaseModel):
     # Monthly profile of the uploaded statement
-    # Debit rows only; credits are money in
+    # Debits feed spend; credits feed income
 
     # Header period when available, otherwise the rows we read
     period_start: date | None = None
@@ -73,6 +76,10 @@ class StatementProfile(BaseModel):
     reliable: bool
     # Outflow over the period read, excluding savings transfers
     outflow_in_period: float = 0.0
+    # Total credits for the period
+    income_in_period: float = 0.0
+    # Median monthly credits, for checking only
+    typical_monthly_income: float | None = None
     # Median monthly amounts across complete months
     # Total outflow feeds the affordability reconciliation
     typical_total_outflow: float | None = None

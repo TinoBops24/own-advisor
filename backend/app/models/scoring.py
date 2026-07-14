@@ -27,6 +27,15 @@ class RecommendationStrength(str, Enum):
     high = "high"
 
 
+class IncomeCheck(str, Enum):
+    # Statement check against declared income
+
+    not_checked = "not_checked"
+    corroborated = "corroborated"
+    below_declared = "below_declared"
+    above_declared = "above_declared"
+
+
 class FactorScores(BaseModel):
     # Scores use 0 to 100
 
@@ -76,6 +85,10 @@ class ScoringResult(BaseModel):
     # Material undeclared outflow added to living expenses
     unexplained_outflow: float = 0.0
     statement_adjusted_expenses: bool = False
+    # Income check only reports statement evidence
+    declared_income: float
+    observed_income: float | None = None
+    income_check: IncomeCheck = IncomeCheck.not_checked
     buy_money_left: float
     rent_money_left: float
     money_left_difference: float

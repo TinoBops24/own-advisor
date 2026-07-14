@@ -8,12 +8,12 @@ import random
 import re
 
 import httpx
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.config import settings
 from app.models.questionnaire import QuestionnaireCreate
-from app.models.scoring import ExplanationContent, ScoringResult, Verdict
-from app.models.transaction import Category
+from app.models.scoring import ExplanationContent, IncomeCheck, ScoringResult, Verdict
+from app.models.transaction import Category, StatementProfile
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,8 @@ REQUEST_TIMEOUT_SECONDS = 12.0
 
 COHERE_CHAT_URL = "https://api.cohere.com/v2/chat"
 
-TAXONOMY = ", ".join(c.value for c in Category)
+# The LLM only classifies debits
+TAXONOMY = ", ".join(c.value for c in Category if c is not Category.income)
 # LLM prompt for recommendation explanations
 CLASSIFY_PROMPT = """Classify this South African bank transaction description.
 
@@ -61,7 +62,9 @@ Rules:
   * Debt that is nearly paid off will free up cash shortly, which can change this comparison within a year or two.
   * Money out on the statement well above what was declared suggests spending is not fully tracked, which matters more for ownership than renting.
 - Qualitative professional observations are welcome; any rand amount you mention must be one supplied below, written exactly.
-- Mention the bank statement only if it changed an input or exposed undeclared debt.
+- The bank statement section below is authoritative. When a statement was provided, at least one key_reason must say what it showed, using its figures: what actually left the account against what was declared, and whether the money coming in backs up the stated income. Say so plainly when it simply confirmed the answers; "your statement backs up what you told us" is a real finding, not filler.
+- When a statement was provided but could not be trusted, say why in one clause and that the declared answers were used instead.
+- When no statement was provided, do not mention statements, uploads or bank data at all, and do not speculate about what one would have shown.
 - Mention personal stability or planned stay only when it helps explain the result.
 - If both options are short each month, say neither currently fits the budget.
 - If renting is recommended but the renting position is still small next to the income, say plainly that a cheaper place to live would widen the monthly buffer.
@@ -86,15 +89,115 @@ Calculated result:
 - Planned stay: {years:g} years
 - Expects stable work and location: {stable}
 - Comfort with financial uncertainty: {risk} out of 5
-- Statement changed living costs: {living_adjusted}
-- Additional monthly outflow included from statement: {unexplained}
-- Statement exposed undeclared debt: {debt_discrepancy}
 - Affordability rather than the blended score determined the result: {gated}
+
+Bank statement:
+{statement_block}
 """
+
+NO_STATEMENT_BLOCK = "- No bank statement was provided. The figures above are the client's own answers."
+
+STATEMENT_BLOCK = """- A bank statement was provided and covers {period} ({days} days, {complete_months} full month(s)).
+- Trusted enough to adjust the figures: {reliable}
+- Money out in a typical month on this statement: {observed_outflow}
+- Money out the client declared each month (living + debt + current housing): {declared_outflow}
+- Undeclared outflow added to living costs: {unexplained}
+- Statement changed living costs: {living_adjusted}
+- Statement exposed debt that was never declared: {debt_discrepancy}
+- Money in during a typical month on this statement: {observed_income}
+- Income the client stated: {declared_income}
+- What the money coming in says about the stated income: {income_verdict}
+- Typical month on this statement breaks down as: living {typical_living}, housing {typical_housing}, debt {typical_debt}, transfers to savings {typical_savings}"""
+
+UNRELIABLE_STATEMENT_BLOCK = """- A bank statement was provided but could not be trusted, so the client's own answers were used.
+- Reason: {reason}
+- Money out over the period that could be read: {outflow_in_period}
+- Money in over the period that could be read: {income_in_period}"""
+
+INCOME_VERDICT = {
+    IncomeCheck.corroborated: (
+        "the money coming in matches the income the client stated, which backs up their answer"
+    ),
+    IncomeCheck.below_declared: (
+        "less money came into this account than the income they stated, so their salary most "
+        "likely lands in another account; the stated income was still used"
+    ),
+    IncomeCheck.above_declared: (
+        "more money came into this account than the income they stated, which usually means "
+        "transfers or refunds rather than extra salary; the stated income was still used"
+    ),
+    IncomeCheck.not_checked: "not enough credits on the statement to check the stated income",
+}
 
 
 def _rand(value: float) -> str:
     return f"R {abs(round(value)):,}".replace(",", " ")
+
+
+def _maybe_rand(value: float | None) -> str:
+    return "not available" if value is None else _rand(value)
+
+
+def _statement_facts(profile: StatementProfile | None) -> list[float]:
+    # Amounts the model may quote
+    if profile is None:
+        return []
+    values = [
+        profile.outflow_in_period,
+        profile.income_in_period,
+        profile.typical_monthly_income,
+        profile.typical_total_outflow,
+        profile.typical_living_spend,
+        profile.typical_housing_spend,
+        profile.typical_debt_spend,
+        profile.typical_savings_transfers,
+    ]
+    return [value for value in values if value is not None]
+
+
+def _unreliable_reason(profile: StatementProfile) -> str:
+    if profile.truncated:
+        return "only part of the statement could be read"
+    if profile.complete_months == 0:
+        return f"it covers {profile.days_covered} days, too short to describe a typical month"
+    return "too many transactions were undated to build a reliable monthly picture"
+
+
+def _statement_period(profile: StatementProfile) -> str:
+    if profile.period_start is None or profile.period_end is None:
+        return "an unstated period"
+    if not profile.year_known:
+        return f"{profile.period_start:%d %b} to {profile.period_end:%d %b}"
+    return f"{profile.period_start:%d %b %Y} to {profile.period_end:%d %b %Y}"
+
+
+def _statement_block(result: ScoringResult, profile: StatementProfile | None) -> str:
+    if profile is None:
+        return NO_STATEMENT_BLOCK
+    if not profile.reliable:
+        return UNRELIABLE_STATEMENT_BLOCK.format(
+            reason=_unreliable_reason(profile),
+            outflow_in_period=_rand(profile.outflow_in_period),
+            income_in_period=_rand(profile.income_in_period),
+        )
+    return STATEMENT_BLOCK.format(
+        period=_statement_period(profile),
+        days=profile.days_covered,
+        complete_months=profile.complete_months,
+        reliable="yes",
+        observed_outflow=_maybe_rand(result.observed_outflow),
+        declared_outflow=_rand(result.declared_outflow),
+        unexplained=_rand(result.unexplained_outflow),
+        living_adjusted="yes" if result.statement_adjusted_expenses else "no",
+        debt_discrepancy="yes" if result.statement_debt_discrepancy else "no",
+        observed_income=_maybe_rand(result.observed_income),
+        declared_income=_rand(result.declared_income),
+        income_verdict=INCOME_VERDICT[result.income_check],
+        typical_living=_maybe_rand(profile.typical_living_spend),
+        typical_housing=_maybe_rand(profile.typical_housing_spend),
+        typical_debt=_maybe_rand(profile.typical_debt_spend),
+        typical_savings=_maybe_rand(profile.typical_savings_transfers),
+    )
 
 
 def _cash_position(value: float) -> str:
@@ -158,6 +261,7 @@ def build_fallback_explanation(
         next_step = "Compare a lower purchase price and rent target to create a clearer monthly buffer."
 
     reasons = [comparison]
+    # A matching statement is still useful evidence
     if result.statement_adjusted_expenses:
         reasons.append(
             f"Your statement showed {_rand(result.unexplained_outflow)} more leaving each month than you declared, so that amount was included in living costs."
@@ -165,6 +269,18 @@ def build_fallback_explanation(
     elif result.statement_debt_discrepancy:
         reasons.append(
             "Your statement appears to include debt repayments that were not entered in the questionnaire."
+        )
+    elif result.income_check is IncomeCheck.below_declared:
+        reasons.append(
+            f"Less money came into this account each month ({_maybe_rand(result.observed_income)}) than the {_rand(result.declared_income)} income you entered, so your salary is likely paid into another account. Your declared income was used."
+        )
+    elif result.income_check is IncomeCheck.corroborated:
+        reasons.append(
+            f"Your statement backs up what you entered: about {_maybe_rand(result.observed_income)} came in each month against the {_rand(result.declared_income)} you declared, and the money going out lines up with your answers."
+        )
+    elif result.income_check is IncomeCheck.above_declared:
+        reasons.append(
+            f"More money came into this account each month ({_maybe_rand(result.observed_income)}) than the {_rand(result.declared_income)} you entered, which usually means transfers or refunds rather than extra earnings. Your declared income was used."
         )
     else:
         reasons.append(_time_horizon_reason(questionnaire.time_horizon_years))
@@ -189,6 +305,14 @@ class CategoryReply(BaseModel):
 
     category: Category
     confidence: float = Field(0.65, ge=0, le=1)
+
+    @field_validator("category")
+    @classmethod
+    def _spending_only(cls, value: Category) -> Category:
+        # Income is not a debit category
+        if value is Category.income:
+            raise ValueError("income is not a spending category")
+        return value
 
 
 def _backoff(attempt: int) -> float:
@@ -286,7 +410,10 @@ class LLMClient:
             return None
 
     async def explain(
-        self, result: ScoringResult, questionnaire: QuestionnaireCreate
+        self,
+        result: ScoringResult,
+        questionnaire: QuestionnaireCreate,
+        profile: StatementProfile | None = None,
     ) -> ExplanationContent | None:
         difference = result.money_left_difference
         advantage = (
@@ -326,10 +453,8 @@ class LLMClient:
             years=questionnaire.time_horizon_years,
             stable="yes" if questionnaire.job_city_stability else "no",
             risk=questionnaire.risk_appetite,
-            living_adjusted="yes" if result.statement_adjusted_expenses else "no",
-            unexplained=_rand(result.unexplained_outflow),
-            debt_discrepancy="yes" if result.statement_debt_discrepancy else "no",
             gated="yes" if result.affordability_gated else "no",
+            statement_block=_statement_block(result, profile),
         )
         text = await self._chat(prompt)
         if text is None:
@@ -338,6 +463,14 @@ class LLMClient:
         if data is None:
             return None
         model_copy = " ".join([str(data.get("summary", "")), *map(str, data.get("key_reasons", []))])
+        # Amounts the model may quote
+        statement_amounts = [
+            result.observed_outflow,
+            result.declared_outflow,
+            result.observed_income,
+            result.declared_income,
+            *_statement_facts(profile),
+        ]
         allowed_amounts = {
             _rand(result.buy_money_left),
             _rand(result.rent_money_left),
@@ -352,6 +485,7 @@ class LLMClient:
             _rand(questionnaire.net_monthly_income),
             _rand(result.target_rent),
             _rand(savings_after_deposit),
+            *(_rand(amount) for amount in statement_amounts if amount is not None),
         }
         # The model formats thousands its own way, so compare digits only
         allowed_digits = {re.sub(r"\D", "", amount) for amount in allowed_amounts}

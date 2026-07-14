@@ -29,9 +29,7 @@ function statementPeriod(profile: StatementProfile): string {
   )}`;
 }
 
-// Money out well below what was declared does not mean the answers were
-// confirmed: it means this account does not carry all spending; saying
-// the statement "agrees" would be false reassurance
+// Do not treat a partial account as confirmation
 const SHORTFALL_SHARE = 0.85;
 
 function note(profile: StatementProfile, scoring: ScoringResult): string {
@@ -56,6 +54,23 @@ function note(profile: StatementProfile, scoring: ScoringResult): string {
   return "The money leaving this account each month lines up with what you declared, so your answers were used unchanged.";
 }
 
+// Entered income is always used in the calculation
+function incomeNote(scoring: ScoringResult): string | null {
+  const observed = scoring.observed_income;
+  if (observed === null) return null;
+  const declared = randFormat(scoring.declared_income);
+  switch (scoring.income_check) {
+    case "corroborated":
+      return `Money coming in each month (${randFormat(observed)}) backs up the ${declared} income you entered.`;
+    case "below_declared":
+      return `Less money came into this account each month (${randFormat(observed)}) than the ${declared} you entered, so your salary is likely paid into another account. Your declared income was used.`;
+    case "above_declared":
+      return `More money came into this account each month (${randFormat(observed)}) than the ${declared} you entered, which usually means transfers or refunds rather than extra salary. Your declared income was used.`;
+    default:
+      return null;
+  }
+}
+
 export default function StatementInsights({
   profile,
   scoring,
@@ -65,8 +80,7 @@ export default function StatementInsights({
 }) {
   const monthly = profile.typical_total_outflow;
 
-  // Spell out what the declared figure is made of: it is the sum of three
-  // separate answers, and a reader cannot otherwise tell where it came from
+  // Explain the declared outflow total
   const declaredParts = [
     ["living costs", scoring.declared_living_expenses],
     ["debt repayments", scoring.total_monthly_debt],
@@ -76,11 +90,21 @@ export default function StatementInsights({
     .map(([label, amount]) => `${randFormat(amount as number)} ${label}`)
     .join(" + ");
 
+  const monthlyIncome = profile.typical_monthly_income;
+
   const rows: Row[] = [
     { label: "Statement period", value: statementPeriod(profile) },
     {
       label: "Coverage",
       value: `${profile.days_covered} days · ${profile.complete_months} full month${profile.complete_months === 1 ? "" : "s"}`,
+    },
+    monthlyIncome !== null
+      ? { label: "Money in during a typical month", value: randFormat(monthlyIncome) }
+      : { label: "Money in over this period", value: randFormat(profile.income_in_period) },
+    {
+      label: "You said you earn",
+      value: randFormat(scoring.declared_income),
+      tip: "Always the figure used in the calculation. Money coming in is only used to check it.",
     },
     monthly !== null
       ? { label: "Money out in a typical month", value: randFormat(monthly) }
@@ -97,6 +121,8 @@ export default function StatementInsights({
       value: randFormat(scoring.unexplained_outflow),
     });
   }
+
+  const income = incomeNote(scoring);
 
   const status = scoring.statement_adjusted_expenses
     ? { label: "Used in calculation", color: "primary" as const }
@@ -134,9 +160,10 @@ export default function StatementInsights({
             </div>
           ))}
         </dl>
-        <p className="mt-3 border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-          {note(profile, scoring)}
-        </p>
+        <div className="mt-3 space-y-2 border-t border-outline-variant/60 pt-4">
+          <p className="text-sm leading-6 text-on-surface-variant">{note(profile, scoring)}</p>
+          {income && <p className="text-sm leading-6 text-on-surface-variant">{income}</p>}
+        </div>
       </div>
     </section>
   );

@@ -1,17 +1,22 @@
 # Decision engine
 # LLM only explains output
 
+import logging
+
 from app.config import BUY_THRESHOLD, RENT_THRESHOLD, WEIGHTS, settings
 from app.models.questionnaire import QuestionnaireCreate
 from app.models.scoring import (
     BondFigures,
     DebtTenureClass,
     FactorScores,
+    IncomeCheck,
     RecommendationStrength,
     ScoringResult,
     Verdict,
 )
 from app.models.transaction import StatementProfile
+
+logger = logging.getLogger(__name__)
 
 
 def monthly_bond_payment(
@@ -37,9 +42,32 @@ def monthly_bond_payment(
 AFFORDABILITY_GATE_SCORE = 40.0
 MATERIAL_RENT_ADVANTAGE_SHARE = 0.10
 
+# Ignore tiny debt-like rows
+MATERIAL_DEBT_AMOUNT = 50.0
+
 # Invented threshold
 # Ignore normal month-to-month movement in statement outflow
 MATERIALITY_SHARE = 0.15
+
+# Income comparison tolerance
+INCOME_TOLERANCE_SHARE = 0.15
+
+
+def _income_check(
+    declared_income: float, profile: StatementProfile | None
+) -> tuple[float | None, IncomeCheck]:
+    # Credits only check the declared income
+    if profile is None or not profile.reliable or profile.typical_monthly_income is None:
+        return None, IncomeCheck.not_checked
+
+    observed = profile.typical_monthly_income
+    if declared_income <= 0:
+        return observed, IncomeCheck.not_checked
+    if observed < declared_income * (1 - INCOME_TOLERANCE_SHARE):
+        return observed, IncomeCheck.below_declared
+    if observed > declared_income * (1 + INCOME_TOLERANCE_SHARE):
+        return observed, IncomeCheck.above_declared
+    return observed, IncomeCheck.corroborated
 
 
 def _clamp_score(value: float) -> float:
@@ -142,6 +170,11 @@ def compute_score(
     ) = _reconcile_outflow(questionnaire, monthly_debt, statement_profile)
     statement_adjusted_expenses = effective_living > declared_living
 
+    # Reporting only
+    observed_income, income_check = _income_check(
+        questionnaire.net_monthly_income, statement_profile
+    )
+
     base_cash = (
         questionnaire.net_monthly_income
         - effective_living
@@ -208,6 +241,22 @@ def compute_score(
         term_years=settings.bond_term_years,
         monthly_payment=round(payment, 2),
     )
+    logger.info(
+        "scored session %s: verdict=%s composite=%.1f declared_debt=%.2f "
+        "statement_debt=%s monthly_debt=%.2f buy_left=%.2f rent_left=%.2f "
+        "declared_income=%.2f observed_income=%s income_check=%s",
+        session_id,
+        verdict.value,
+        composite,
+        declared_debt,
+        f"{statement_monthly_debt:.2f}" if statement_monthly_debt is not None else "none",
+        monthly_debt,
+        buy_money_left,
+        rent_money_left,
+        questionnaire.net_monthly_income,
+        f"{observed_income:.2f}" if observed_income is not None else "none",
+        income_check.value,
+    )
     return ScoringResult(
         session_id=session_id,
         verdict=verdict,
@@ -228,6 +277,9 @@ def compute_score(
         ),
         unexplained_outflow=round(unexplained_outflow, 2),
         statement_adjusted_expenses=statement_adjusted_expenses,
+        declared_income=round(questionnaire.net_monthly_income, 2),
+        observed_income=(round(observed_income, 2) if observed_income is not None else None),
+        income_check=income_check,
         buy_money_left=round(buy_money_left, 2),
         rent_money_left=round(rent_money_left, 2),
         money_left_difference=round(buy_money_left - rent_money_left, 2),
@@ -241,5 +293,7 @@ def compute_score(
         ),
         # Strict comparison so a tie favours the declared answer
         debt_from_statement=(statement_monthly_debt or 0.0) > declared_debt,
-        statement_debt_discrepancy=declared_debt == 0 and bool(statement_monthly_debt),
+        statement_debt_discrepancy=(
+            declared_debt == 0 and (statement_monthly_debt or 0.0) >= MATERIAL_DEBT_AMOUNT
+        ),
     )
