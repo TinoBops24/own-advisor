@@ -29,7 +29,7 @@ export default function LandingPage() {
           </p>
           <p className="mt-4 text-body-lg text-on-surface-variant">
             Answer a short set of questions about your income, savings and plans. Add a bank
-            statement for a sharper read, or skip it. Takes about four minutes.
+            statement for a sharper evaluation, or skip it. Takes about 10 minutes.
           </p>
           <Link
             href="/assessment/1"
@@ -42,8 +42,8 @@ export default function LandingPage() {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <p className="text-sm leading-6 text-on-surface-variant">
               Your bank statement is never stored. We read it in the moment to classify your
-              spending, then delete it the second your results are ready. Everything else is
-              purged within 2 hours.
+              spending, then delete it the second your results are ready. Session
+              data is auto-deleted within 2 hours.
             </p>
           </aside>
         </div>
