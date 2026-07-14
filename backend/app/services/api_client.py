@@ -387,7 +387,7 @@ class LLMClient:
                 logger.info("llm call %d ok (provider=%s)", self.calls_made, settings.llm_provider)
                 return _text_from_response(response.json())
 
-            # Cohere 422s often have no valid response, so retry them like rate limits
+            # Retry Cohere 422s like rate limits
             if response.status_code in (422, 429) or response.status_code >= 500:
                 await asyncio.sleep(_retry_delay(response, attempt))
                 continue

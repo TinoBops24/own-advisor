@@ -43,8 +43,7 @@ async def upload_statement(
         db, session_id, extract.period_start, extract.period_end
     )
 
-    # Save before classification; rows that omit the year take it from the
-    # statement period, so the stored dates are real
+    # Save the period before parsing year-less row dates
     placeholders = [
         ClassifiedTransaction(
             **txn.model_dump(),

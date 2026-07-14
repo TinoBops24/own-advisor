@@ -38,8 +38,7 @@ _DATE_TOKEN = (
     r"|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}"                   # 2023-03-24
     r"|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}"                 # 24/03/2023
 )
-# Banks separate the two dates with "to", a dash, or a second label such as
-# "Date To:", so all three forms are accepted
+# Accept common statement date range separators
 _SEPARATOR = r"\s*(?:date\s*to\s*:?|to|until|[-–—])\s*"
 _PERIOD_RE = re.compile(rf"({_DATE_TOKEN}){_SEPARATOR}({_DATE_TOKEN})", re.IGNORECASE)
 
@@ -58,7 +57,7 @@ def statement_period(content: str) -> tuple[date, date] | None:
 
 DATE_HEADERS = ("date",)
 DESCRIPTION_HEADERS = ("description", "details", "narration", "reference", "transaction")
-# Statements may use one amount column or separate debit and credit columns
+# Support one amount column or separate debit/credit columns
 DEBIT_HEADERS = ("debit", "amount", "value", "charge", "money out")
 CREDIT_HEADERS = ("credit", "deposit", "money in")
 

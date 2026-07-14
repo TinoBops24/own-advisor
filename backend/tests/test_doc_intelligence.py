@@ -90,7 +90,7 @@ def test_statement_period_absent_returns_none():
 
 
 def test_continuation_page_reuses_prior_layout():
-    # A second table with no usable header reuses the first table's columns
+    # Continuation table reuses the first header
     first = make_table(
         [
             ["Date", "Description", "Debit", "Credit"],

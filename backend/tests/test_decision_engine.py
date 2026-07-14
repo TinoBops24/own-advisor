@@ -52,8 +52,7 @@ def test_standard_bond_formula_and_cash_purchase():
 
 
 def test_current_housing_cost_is_context_not_a_cash_flow_deduction():
-    # Buying replaces it with the bond and renting with the target rent, so it
-    # do not subtract it; that would charge housing twice
+    # Do not subtract current housing twice
     baseline = compute_score("session", questionnaire(current_housing_cost=0))
     with_housing = compute_score("session", questionnaire(current_housing_cost=12_000))
 
@@ -245,14 +244,12 @@ def statement_profile(reliable: bool, total_outflow: float | None) -> StatementP
     )
 
 
-# The default questionnaire declares living 15k, no debt, housing 10k,
-# so declared money out is 25k a month
+# Default declared outflow is 25k a month
 DECLARED_OUTFLOW = 15_000 + 10_000
 
 
 def test_undeclared_outflow_is_added_to_living_expenses():
-    # R40k leaves the account but only R25k was declared: the missing R15k is
-    # money unavailable for a bond, whatever it was spent on
+    # Missing outflow is added to living expenses
     result = compute_score(
         "session",
         questionnaire(),
@@ -278,7 +275,7 @@ def test_outflow_matching_the_declared_figures_changes_nothing():
 
 
 def test_immaterial_gap_does_not_move_the_verdict():
-    # 10% over declared is ordinary month-to-month variation, under the 15% bar
+    # 10% is below the materiality bar
     result = compute_score(
         "session",
         questionnaire(),
@@ -293,8 +290,7 @@ def test_immaterial_gap_does_not_move_the_verdict():
 
 
 def test_rent_paid_in_cash_is_not_charged_twice():
-    # Someone paying R10k rent by transfer: the statement sees it as outflow,
-    # and the declared housing cost cancels it; only true overspend counts
+    # Declared rent cancels the matching statement outflow
     result = compute_score(
         "session",
         questionnaire(current_housing_cost=10_000),
@@ -306,9 +302,7 @@ def test_rent_paid_in_cash_is_not_charged_twice():
 
 
 def test_undeclared_debt_is_not_counted_twice():
-    # The statement shows R8k of debt orders against R2k declared; the debt
-    # rule already raises monthly debt to R8k, so the same R6k is not
-    # added to living expenses again
+    # Debt uplift should not also become living spend
     result = compute_score(
         "session",
         questionnaire(debts=[fixed_debt(2_000, 12)]),
@@ -415,7 +409,7 @@ def test_gate_resolves_marginal_composite_to_rent_when_both_signals_hold():
 
 
 def test_gate_leaves_marginal_composite_alone_when_only_one_signal_holds():
-    # Weak affordability alone, inside the marginal band, does not force rent
+    # Weak affordability alone does not force rent
     result = compute_score(
         "session",
         questionnaire(
