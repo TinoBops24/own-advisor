@@ -1,6 +1,6 @@
 # Buy or Rent Advisor
 
-Buy or Rent Advisor is a South African financial decision-support application that helps users compare the affordability of buying and renting a home. It evaluates the user’s financial position and personal circumstances to provide a buy or rent recommendation.
+Buy or Rent Advisor is a South African financial decision-support application that helps users compare the affordability of buying and renting a home. It evaluates the user’s financial position and personal circumstances to provide a buy or rent recommendation. Once the evaluation is complete, the user receives an AI-generated explanation of the recommendation in plain language.
 
 ## Technology Stack
 
