@@ -22,8 +22,10 @@ async def explain(payload: ExplainRequest, db: Session = Depends(get_db)):
 
     questionnaire = session_service.questionnaire_from_row(db, row)
     scoring = session_service.compute_for_session(db, row)
+    transactions = session_service.list_transactions(db, payload.session_id)
+    profile = session_service.profile_for_session(db, row, transactions)
 
-    content = await LLMClient().explain(scoring, questionnaire)
+    content = await LLMClient().explain(scoring, questionnaire, profile)
     if content is None:
         # The LLM is optional; fallback copy keeps the page filled
         return ExplanationResponse(

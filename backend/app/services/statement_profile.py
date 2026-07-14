@@ -28,27 +28,27 @@ LIVING_CATEGORIES = frozenset(
 )
 
 # Exclude savings transfers so saving is not treated as spending
+# Income is excluded from outflow
+NON_OUTFLOW_CATEGORIES = frozenset({Category.savings_transfer, Category.income})
 OUTFLOW_CATEGORIES = frozenset(
-    category for category in Category if category is not Category.savings_transfer
+    category for category in Category if category not in NON_OUTFLOW_CATEGORIES
 )
 
 
 def _complete_windows(
     dated: list[tuple[ClassifiedTransaction, date]],
-) -> tuple[int, list[dict[Category, float]]]:
-    # Statements use rolling cycles, so count full 30-day windows from the first row
-    if not dated:
-        return 0, []
-    first = min(day for _, day in dated)
-    span_days = (max(day for _, day in dated) - first).days + 1
+    anchor: date,
+    span_days: int,
+) -> tuple[int, list[dict[Category, float]], int]:
+    # Use the trusted statement period for windowing
     complete = span_days // WINDOW_DAYS
     windows: list[dict[Category, float]] = [{} for _ in range(complete)]
     for txn, day in dated:
-        index = (day - first).days // WINDOW_DAYS
-        if index < complete:
+        index = (day - anchor).days // WINDOW_DAYS
+        if 0 <= index < complete:
             window = windows[index]
             window[txn.category] = window.get(txn.category, 0.0) + abs(txn.amount)
-    return ceil(span_days / WINDOW_DAYS), windows
+    return ceil(span_days / WINDOW_DAYS), windows, complete
 
 
 def _typical(windows: list[dict[Category, float]], *categories: Category) -> float | None:
@@ -56,6 +56,20 @@ def _typical(windows: list[dict[Category, float]], *categories: Category) -> flo
         return None
     # Zero-fill gaps so the median is fair
     per_window = [sum(w.get(c, 0.0) for c in categories) for w in windows]
+    return round(median(per_window), 2)
+
+
+def _typical_income(
+    credits: list[tuple[ClassifiedTransaction, date]], anchor: date | None, complete: int
+) -> float | None:
+    # Bucket credits into the statement windows
+    if anchor is None or complete == 0:
+        return None
+    per_window = [0.0] * complete
+    for txn, day in credits:
+        index = (day - anchor).days // WINDOW_DAYS
+        if 0 <= index < complete:
+            per_window[index] += abs(txn.amount)
     return round(median(per_window), 2)
 
 
@@ -81,28 +95,33 @@ def build_profile(
     period_start: date | None = None,
     period_end: date | None = None,
 ) -> StatementProfile | None:
-    # Debit rows only; credits are money in
-    # period_start/end come from the header when present
+    # Debits are spend; credits are income
+    # Header dates are used when present
+    # Parse all row dates together for year inference
+    dates = parse_statement_dates([txn.date for txn in transactions])
+
     debits = [txn for txn in transactions if not txn.is_credit]
     total_spend = sum(abs(txn.amount) for txn in debits)
     if total_spend == 0:
         return None
 
-    dates = parse_statement_dates([txn.date for txn in debits])
     classified_spend = sum(
         abs(txn.amount) for txn in debits if txn.category is not Category.uncategorised
     )
-    dated = [(txn, day) for txn, day in zip(debits, dates) if day is not None]
+    dated = [
+        (txn, day) for txn, day in zip(transactions, dates) if day is not None and not txn.is_credit
+    ]
+    dated_credits = [
+        (txn, day) for txn, day in zip(transactions, dates) if day is not None and txn.is_credit
+    ]
     dated_spend = sum(abs(txn.amount) for txn, _ in dated)
 
-    months_seen, windows = _complete_windows(dated)
     dated_share = dated_spend / total_spend
     classified_share = classified_spend / total_spend
 
-    # Coverage comes from rows read, not the header
     observed_start = min((day for _, day in dated), default=None)
     observed_end = max((day for _, day in dated), default=None)
-    days_covered = (observed_end - observed_start).days + 1 if observed_start else 0
+    rows_days = (observed_end - observed_start).days + 1 if observed_start else 0
 
     # Reject header periods that do not contain the rows
     if not _period_contains_rows(period_start, period_end, observed_start, observed_end):
@@ -113,7 +132,17 @@ def build_profile(
         if period_start is not None and period_end is not None
         else None
     )
-    truncated = stated_days is not None and stated_days - days_covered > TRUNCATION_TOLERANCE_DAYS
+    # Missing rows make the statement look truncated
+    truncated = stated_days is not None and stated_days - rows_days > TRUNCATION_TOLERANCE_DAYS
+
+    # Trust the header only when it matches the rows
+    trust_header = stated_days is not None and not truncated
+    anchor = period_start if trust_header else observed_start
+    days_covered = stated_days if trust_header else rows_days
+
+    months_seen, windows, complete = (
+        _complete_windows(dated, anchor, days_covered) if anchor is not None else (0, [], 0)
+    )
 
     # Only mark the year as real when the statement gave us one
     year_known = period_start is not None or (
@@ -124,6 +153,8 @@ def build_profile(
     outflow_in_period = sum(
         abs(txn.amount) for txn in debits if txn.category in OUTFLOW_CATEGORIES
     )
+    # Total credits for the period
+    income_in_period = sum(abs(txn.amount) for txn in transactions if txn.is_credit)
 
     return StatementProfile(
         period_start=(period_start or observed_start),
@@ -141,6 +172,8 @@ def build_profile(
             and not truncated
         ),
         outflow_in_period=round(outflow_in_period, 2),
+        income_in_period=round(income_in_period, 2),
+        typical_monthly_income=_typical_income(dated_credits, anchor, complete),
         typical_total_outflow=_typical(windows, *OUTFLOW_CATEGORIES),
         typical_living_spend=_typical(windows, *LIVING_CATEGORIES),
         typical_housing_spend=_typical(windows, Category.housing_cost),

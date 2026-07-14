@@ -7,6 +7,12 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 export type Verdict = "buy" | "rent" | "marginal";
 export type RecommendationStrength = "low" | "moderate" | "moderate-high" | "high";
 export type DebtTenureClass = "none" | "short" | "medium" | "long";
+// Statement check against declared income
+export type IncomeCheck =
+  | "not_checked"
+  | "corroborated"
+  | "below_declared"
+  | "above_declared";
 
 export interface FactorScores {
   disposable_income: number;
@@ -41,6 +47,9 @@ export interface ScoringResult {
   observed_outflow: number | null;
   unexplained_outflow: number;
   statement_adjusted_expenses: boolean;
+  declared_income: number;
+  observed_income: number | null;
+  income_check: IncomeCheck;
   buy_money_left: number;
   rent_money_left: number;
   money_left_difference: number;
@@ -64,6 +73,8 @@ export interface StatementProfile {
   classified_share: number;
   reliable: boolean;
   outflow_in_period: number;
+  income_in_period: number;
+  typical_monthly_income: number | null;
   typical_total_outflow: number | null;
   typical_living_spend: number | null;
   typical_housing_spend: number | null;

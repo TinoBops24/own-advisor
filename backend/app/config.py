@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # Frontend origin
     cors_origins: str = "http://localhost:3000"
 
+    # API docs
+    api_docs_enabled: bool = True
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

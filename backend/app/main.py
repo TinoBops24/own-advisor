@@ -10,9 +10,18 @@ from sqlalchemy.exc import OperationalError
 from app.config import settings
 from app.routers import classify, documents, explain, questionnaire, score
 
+# App logging
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
+
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Buy or Rent Advisor", version="1.0.0")
+app = FastAPI(
+    title="Buy or Rent Advisor",
+    version="1.0.0",
+    docs_url="/docs" if settings.api_docs_enabled else None,
+    redoc_url="/redoc" if settings.api_docs_enabled else None,
+    openapi_url="/openapi.json" if settings.api_docs_enabled else None,
+)
 
 app.add_middleware(
     CORSMiddleware,

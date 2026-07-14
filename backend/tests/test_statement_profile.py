@@ -47,20 +47,41 @@ class TestStatementPeriod:
         # The rows carried real years, so the period can be shown with one
         assert profile.year_known is True
 
-    def test_header_period_is_reported_and_rows_still_drive_coverage(self):
+    def test_a_header_the_rows_back_up_drives_coverage(self):
+        # A backed-up header sets coverage
         start, end = BASE, BASE + timedelta(days=29)
         profile = build_profile([on_day(0, 1_000), on_day(25, 1_000)], start, end)
         assert profile.period_start == start
         assert profile.period_end == end
-        # Coverage is the rows read (26 days), not what the header claims
-        assert profile.days_covered == 26
+        # Uses the stated 30 days, not the row span
+        assert profile.days_covered == 30
         assert profile.truncated is False
+
+    def test_an_ordinary_month_of_spending_is_usable(self):
+        # Rows inside a stated month count as one usable month
+        start, end = BASE, BASE + timedelta(days=30)
+        rows = [on_day(2, 4_000), on_day(14, 3_000), on_day(29, 2_000)]
+        profile = build_profile(rows, start, end)
+        assert profile.days_covered == 31
+        assert profile.complete_months == 1
+        assert profile.reliable is True
+        # All rows land in one window
+        assert profile.typical_total_outflow == 9_000
+
+    def test_the_same_rows_without_a_header_stay_unusable(self):
+        # Without a header, only the row span is known
+        rows = [on_day(2, 4_000), on_day(14, 3_000), on_day(29, 2_000)]
+        profile = build_profile(rows)
+        assert profile.days_covered == 28
+        assert profile.complete_months == 0
+        assert profile.reliable is False
 
     def test_header_longer_than_extracted_rows_flags_truncation(self):
         # Header says three months; the page cap gave us only the first three weeks
         start, end = BASE, BASE + timedelta(days=89)
         rows = [on_day(0, 1_000), on_day(20, 1_000)]
         profile = build_profile(rows, start, end)
+        # Do not trust a header when rows are missing
         assert profile.days_covered == 21
         assert profile.truncated is True
         # A truncated statement cannot adjust affordability
