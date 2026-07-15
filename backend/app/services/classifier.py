@@ -28,6 +28,9 @@ MCC_CONFIDENCE = 0.75
 # LLM fallback calls allowed at once
 LLM_CONCURRENCY = 8
 
+# Distinct descriptions sent to the LLM per statement, to spare the quota
+LLM_FALLBACK_LIMIT = 8
+
 
 def normalise(text: str) -> str:
     # Clean text for matching
@@ -179,7 +182,9 @@ async def classify_batch(
             if not txn.is_credit and confidence < LLM_THRESHOLD
         }
         if unresolved:
-            replies = await _llm_categories(sorted(unresolved), llm)
+            # Cap the calls; anything past the limit keeps its local result, still fully counted
+            capped = sorted(unresolved)[:LLM_FALLBACK_LIMIT]
+            replies = await _llm_categories(capped, llm)
             matched = [
                 hit if txn.is_credit else replies.get(normalise(txn.description), hit)
                 for txn, hit in zip(transactions, matched)
