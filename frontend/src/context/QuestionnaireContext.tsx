@@ -14,6 +14,8 @@ interface QuestionnaireState {
   sessionId: string | null;
   // Kept here because /explain content is not persisted server-side
   explanation: ExplanationContent | null;
+  // Whether that explanation was LLM-generated rather than the fallback
+  explanationGenerated: boolean;
 }
 
 type QuestionnaireAction =
@@ -22,7 +24,7 @@ type QuestionnaireAction =
   | { type: "PREVIOUS_QUESTION" }
   | { type: "SET_FILE"; file: File | null }
   | { type: "SET_SESSION_ID"; sessionId: string }
-  | { type: "SET_EXPLANATION"; explanation: ExplanationContent }
+  | { type: "SET_EXPLANATION"; explanation: ExplanationContent; generated: boolean }
   | { type: "RESET" };
 
 const INITIAL_STATE: QuestionnaireState = {
@@ -32,6 +34,7 @@ const INITIAL_STATE: QuestionnaireState = {
   uploadedFile: null,
   sessionId: null,
   explanation: null,
+  explanationGenerated: false,
 };
 
 function stepForIndex(index: number): number {
@@ -55,7 +58,7 @@ function reducer(state: QuestionnaireState, action: QuestionnaireAction): Questi
     case "SET_SESSION_ID":
       return { ...state, sessionId: action.sessionId };
     case "SET_EXPLANATION":
-      return { ...state, explanation: action.explanation };
+      return { ...state, explanation: action.explanation, explanationGenerated: action.generated };
     case "RESET":
       return INITIAL_STATE;
   }

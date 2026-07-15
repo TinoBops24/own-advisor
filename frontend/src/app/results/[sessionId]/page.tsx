@@ -43,7 +43,8 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
   const [data, setData] = useState<ResultsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [explanation, setExplanation] = useState<ExplanationContent | null>(state.explanation);
-  const [aiGenerated, setAiGenerated] = useState(false);
+  // Seed from context so an explanation carried over from processing keeps its AI label
+  const [aiGenerated, setAiGenerated] = useState(state.explanationGenerated);
 
   useEffect(() => {
     getResults(sessionId)
@@ -58,7 +59,11 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
         .then((reply) => {
           setExplanation(reply.explanation);
           setAiGenerated(reply.generated);
-          dispatch({ type: "SET_EXPLANATION", explanation: reply.explanation });
+          dispatch({
+            type: "SET_EXPLANATION",
+            explanation: reply.explanation,
+            generated: reply.generated,
+          });
         })
         .catch(() => {});
   }, [explanation, data, sessionId, dispatch]);
