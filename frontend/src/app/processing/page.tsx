@@ -46,7 +46,11 @@ export default function ProcessingPage() {
       await Promise.all([score(sessionId), wait(MIN_STAGE_MILLISECONDS)]);
       setCompletedCount(hasStatement ? 3 : 1);
       const [explanation] = await Promise.all([explain(sessionId), wait(MIN_STAGE_MILLISECONDS)]);
-      dispatch({ type: "SET_EXPLANATION", explanation: explanation.explanation });
+      dispatch({
+        type: "SET_EXPLANATION",
+        explanation: explanation.explanation,
+        generated: explanation.generated,
+      });
       setCompletedCount(stageLabels.length);
       await wait(400);
       router.push(`/results/${sessionId}`);
