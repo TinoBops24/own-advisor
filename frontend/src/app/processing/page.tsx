@@ -89,8 +89,8 @@ export default function ProcessingPage() {
                   percentComplete={(completedCount / stageLabels.length) * 100}
                 />
                 <p className="mt-6 text-sm leading-6 text-on-surface-variant">
-                  Hang tight: this usually takes under a minute. Each step turns green as it
-                  finishes, so you can see the analysis is still moving.
+                  Hang tight: long statements can take up to 3 minutes to classify. Each step
+                  turns green as it finishes, so you can see the analysis is still moving.
                 </p>
               </>
             ) : (
