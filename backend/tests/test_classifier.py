@@ -40,7 +40,6 @@ LABELLED_CASES = [
     ("Spar Craighall Park", None, Category.essential_living),
     ("Dischem Victory Park", None, Category.essential_living),
     ("CLICKS ROSEBANK MALL", None, Category.essential_living),
-    ("POS Purchase Vcare Rustenburg Ph", None, Category.essential_living),
     # Restaurants and takeaways stay discretionary
     ("POS Purchase Nandos Rondebosch U", None, Category.non_essential),
     ("POS Purchase Butler'S Pizza", None, Category.non_essential),
@@ -50,7 +49,6 @@ LABELLED_CASES = [
     ("POS Purchase Vodacom Bundles", None, Category.non_essential),
     ("LEVIES TROON", None, Category.housing_cost),
     ("ESKOM PREPAID KRUGERSDORP", None, Category.housing_cost),
-    ("PP*franc Group5223630003629767", None, Category.savings_transfer),
     ("ALLAN GRAY INV DEBIT", None, Category.savings_transfer),
     # Short row
     ("NEDBANK HOME", None, Category.debt_servicing),

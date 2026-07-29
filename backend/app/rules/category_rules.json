@@ -1,7 +1,7 @@
 {
-  "version": "2.0.0",
+  "version": "latest",
   "updated_at": "2026-07-12",
-  "merchants": {
+  "trader": {
     "city_of_johannesburg": {
       "category": "housing_cost",
       "known_references": ["COJ", "CITY OF JOHANNESBURG", "CITY OF JOBURG", "JOBURG WATER"]
@@ -134,10 +134,6 @@
       "category": "essential_living",
       "known_references": ["DISCHEM", "DIS-CHEM"]
     },
-    "vcare": {
-      "category": "essential_living",
-      "known_references": ["VCARE"]
-    },
     "nandos": {
       "category": "non_essential",
       "known_references": ["NANDOS"]
@@ -177,10 +173,6 @@
     "romans_pizza": {
       "category": "non_essential",
       "known_references": ["ROMANS PIZZA"]
-    },
-    "fab_and_co": {
-      "category": "non_essential",
-      "known_references": ["FAB AND CO"]
     },
     "postnet": {
       "category": "non_essential",
@@ -245,30 +237,6 @@
     "easyequities": {
       "category": "savings_transfer",
       "known_references": ["EASYEQUITIES", "EE-TFSA", "EASYEQUITIES ZAR"]
-    },
-    "valr": {
-      "category": "savings_transfer",
-      "known_references": ["VALR"]
-    },
-    "luno": {
-      "category": "savings_transfer",
-      "known_references": ["LUNO"]
-    },
-    "satrix": {
-      "category": "savings_transfer",
-      "known_references": ["SATRIX", "SATRIXNOW"]
-    },
-    "sygnia": {
-      "category": "savings_transfer",
-      "known_references": ["SYGNIA"]
-    },
-    "allan_gray": {
-      "category": "savings_transfer",
-      "known_references": ["ALLAN GRAY", "ALLANGRAY"]
-    },
-    "franc": {
-      "category": "savings_transfer",
-      "known_references": ["PP*FRANC GROUP", "FRANC GROUP"]
     }
   },
   "mcc": {
