@@ -48,7 +48,7 @@ def load_rules(path: Path = RULES_PATH) -> dict:
     raw = json.loads(path.read_text(encoding="utf-8"))
     references = [
         (normalise(ref), tokenise(ref), Category(merchant["category"]))
-        for merchant in raw["merchants"].values()
+        for merchant in raw["trader"].values()
         for ref in merchant["known_references"]
     ]
     mcc = {int(code): Category(cat) for code, cat in raw["mcc"].items()}
@@ -101,12 +101,12 @@ def _match_rules(
     # Three local tiers, no network
     category, confidence, tier = Category.uncategorised, 0.0, SourceTier.unmatched
 
-    # 1 Merchant rules
+    # 1 trader rules
     ref_hit = _match_reference(txn.description, rules)
     if ref_hit and ref_hit[1] >= DICT_ACCEPT_SCORE:
         category, confidence, tier = ref_hit
 
-    # 2 MCC rules
+    # 2 secondary rules
     if confidence < LOW_CONFIDENCE and txn.mcc is not None and txn.mcc in rules["mcc"]:
         if MCC_CONFIDENCE > confidence:
             category, confidence, tier = rules["mcc"][txn.mcc], MCC_CONFIDENCE, SourceTier.mcc
@@ -205,7 +205,7 @@ async def classify_batch(
 
 
 def totals_by_category(transactions: list[ClassifiedTransaction]) -> dict[Category, float]:
-    # Stable chart totals
+    # Stable totals
     totals = {category: 0.0 for category in Category}
     for txn in transactions:
         if txn.is_credit:
