@@ -26,12 +26,12 @@ export default function AppHeader({
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 md:px-8">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
-            src="/logo.png"
-            alt="Buy or Rent Advisor"
+            src="/logo.svg"
+            alt=""
             width={36}
             height={36}
             priority
-            className="h-9 w-9 shrink-0 rounded-lg"
+            className="h-9 w-9 shrink-0"
           />
           <span className="text-headline-md text-on-surface">Buy or Rent Advisor</span>
         </Link>

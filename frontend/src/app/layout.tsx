@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Buy or Rent Advisor",
   description:
     "A transparent, explainable buy-versus-rent recommendation based on your real numbers.",
+  icons: { icon: "/logo.svg" },
 };
 
 // Answers live in memory for the flow; refresh loses progress by design

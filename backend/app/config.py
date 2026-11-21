@@ -40,8 +40,10 @@ class Settings(BaseSettings):
     llm_model: str = "command-a-03-2025"
 
     # Bond defaults
-    # SARB checked 2026-07-08
-    prime_rate: float = 10.50
+    # Single source for the prime rate; the website reads it from GET /rates
+    # SARB held repo at 7.25% on 2026-11-19
+    prime_rate: float = 10.75
+    prime_checked: str = "2026-11-21"
     bond_margin: float = 0.0
     bond_term_years: int = 20
 
