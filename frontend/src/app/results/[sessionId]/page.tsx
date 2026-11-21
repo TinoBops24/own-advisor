@@ -14,21 +14,13 @@ import Disclosure from "@/components/ui/Disclosure";
 import { useQuestionnaire } from "@/context/QuestionnaireContext";
 import {
   ExplanationContent,
-  FactorScores,
+  FACTOR_LABELS,
   ResultsResponse,
   ScoringResult,
   explain,
   getResults,
 } from "@/lib/api-client";
 import { randFormat } from "@/lib/format";
-
-// Weights mirror the backend's WEIGHTS in app/config.py
-const FACTOR_LABELS: [keyof FactorScores, string, number][] = [
-  ["disposable_income", "Disposable income", 40],
-  ["time_horizon", "Time horizon", 25],
-  ["job_city_stability", "Job & city stability", 25],
-  ["risk_appetite", "Risk appetite", 10],
-];
 
 function debtTenureLabel(scoring: ScoringResult): string {
   const ongoing = scoring.has_ongoing_debt ? " + ongoing debt" : "";

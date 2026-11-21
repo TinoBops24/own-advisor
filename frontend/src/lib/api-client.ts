@@ -22,6 +22,32 @@ export interface FactorScores {
   risk_appetite: number;
 }
 
+export interface Rates {
+  prime_rate: number;
+  prime_checked: string; // ISO date
+}
+
+// Server-side read of the backend's prime rate; re-fetched hourly, null if the API is unreachable
+export async function getRates(): Promise<Rates | null> {
+  try {
+    const response = await fetch(`${BASE_URL}/rates`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5000),
+    });
+    return response.ok ? ((await response.json()) as Rates) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Weights mirror the backend's WEIGHTS in app/config.py
+export const FACTOR_LABELS: [keyof FactorScores, string, number][] = [
+  ["disposable_income", "Disposable income", 40],
+  ["time_horizon", "Time horizon", 25],
+  ["job_city_stability", "Job & city stability", 25],
+  ["risk_appetite", "Risk appetite", 10],
+];
+
 export interface BondFigures {
   principal: number;
   deposit: number;

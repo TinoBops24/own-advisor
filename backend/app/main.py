@@ -36,6 +36,12 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/rates")
+async def rates() -> dict[str, float | str]:
+    # Public figures the website shows; no database needed
+    return {"prime_rate": settings.prime_rate, "prime_checked": settings.prime_checked}
+
+
 @app.exception_handler(OperationalError)
 async def db_unreachable(request: Request, exc: OperationalError) -> JSONResponse:
     # Return one clean message for database connection failures
