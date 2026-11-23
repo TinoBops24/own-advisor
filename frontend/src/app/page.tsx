@@ -174,9 +174,9 @@ export default async function LandingPage() {
             <div className="min-w-0 flex-[1_1_460px]">
               <Image
                 src="/hero.jpg"
-                alt="A woman working through paperwork at a sunny kitchen table, a jacaranda in bloom outside"
+                alt="A man working through paperwork at a sunny kitchen table"
                 width={1400}
-                height={788}
+                height={735}
                 priority
                 sizes="(max-width: 1200px) 100vw, 560px"
                 className="block h-[500px] w-full rounded-[20px] object-cover object-[70%_center]"
