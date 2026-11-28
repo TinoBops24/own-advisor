@@ -4,8 +4,10 @@ from pydantic import ValidationError
 from app.models.questionnaire import (
     DebtEntry,
     DebtType,
+    EmploymentType,
     LivingArrangement,
     QuestionnaireCreate,
+    RateRiseResponse,
 )
 from app.models.scoring import DebtTenureClass, RecommendationStrength, Verdict
 from app.models.transaction import StatementProfile
@@ -25,10 +27,10 @@ def questionnaire(**overrides) -> QuestionnaireCreate:
         "purchase_price": 1_000_000,
         "monthly_living_expenses": 15_000,
         "debts": [],
-        "job_city_stability": True,
+        "employment_type": EmploymentType.permanent,
         "time_horizon_years": 7,
         "max_rent_utilities": 12_000,
-        "risk_appetite": 3,
+        "rate_rise_response": RateRiseResponse.cut_back,
     }
     values.update(overrides)
     return QuestionnaireCreate(**values)
@@ -65,16 +67,24 @@ def test_current_housing_cost_is_context_not_a_cash_flow_deduction():
 
 def test_cash_flow_uses_net_income_and_counts_each_input_once():
     debt = fixed_debt(5_000, 24)
-    result = compute_score("session", questionnaire(debts=[debt]))
+    result = compute_score("session", questionnaire(debts=[debt], monthly_levy=1_500))
 
-    expected_payment = monthly_bond_payment(1_000_000, 100_000)
+    costs = result.ownership_costs
+    expected_payment = monthly_bond_payment(1_000_000, result.bond.deposit)
     expected_maintenance = 1_000_000 * 0.01 / 12
     expected_base = 50_000 - 15_000 - 5_000
     assert result.total_monthly_debt == 5_000
-    assert result.maintenance_provision == pytest.approx(expected_maintenance, abs=0.01)
-    assert result.buy_money_left == pytest.approx(
-        expected_base - expected_payment - expected_maintenance, abs=0.01
+    assert costs.bond_repayment == pytest.approx(expected_payment, abs=0.01)
+    assert costs.maintenance == pytest.approx(expected_maintenance, abs=0.01)
+    assert costs.levy == 1_500
+    assert costs.rates == pytest.approx(1_000_000 * 0.007 / 12, abs=0.01)
+    assert costs.rates_estimated is True
+    assert costs.bank_service_fee == 69
+    assert costs.total == pytest.approx(
+        costs.bond_repayment + costs.bank_service_fee + costs.levy + costs.rates + costs.maintenance,
+        abs=0.02,
     )
+    assert result.buy_money_left == pytest.approx(expected_base - costs.total, abs=0.02)
     assert result.rent_money_left == 18_000
     assert result.money_left_difference == pytest.approx(
         result.buy_money_left - result.rent_money_left, abs=0.01
@@ -83,11 +93,11 @@ def test_cash_flow_uses_net_income_and_counts_each_input_once():
 
 @pytest.mark.parametrize(
     ("years", "expected"),
-    [(0, 0), (2.9, 0), (3, 50), (5.9, 50), (6, 100), (50, 100)],
+    [(0, 0), (1, 0), (2, 20), (2.9, 38), (3, 40), (5.9, 98), (6, 100), (50, 100)],
 )
-def test_time_horizon_bands(years: float, expected: float):
+def test_time_horizon_rises_smoothly_to_six_years(years: float, expected: float):
     result = compute_score("session", questionnaire(time_horizon_years=years))
-    assert result.factor_scores.time_horizon == expected
+    assert result.factor_scores.time_horizon == pytest.approx(expected)
 
 
 def test_four_factor_mappings_and_weights():
@@ -97,16 +107,17 @@ def test_four_factor_mappings_and_weights():
             liquid_savings=1_000_000,
             monthly_living_expenses=0,
             max_rent_utilities=1,
-            job_city_stability=False,
+            employment_type=EmploymentType.contract,
             time_horizon_years=4,
-            risk_appetite=5,
+            rate_rise_response=RateRiseResponse.cover,
         ),
     )
-    assert result.factor_scores.disposable_income == pytest.approx(98.33, abs=0.01)
-    assert result.factor_scores.time_horizon == 50
-    assert result.factor_scores.job_city_stability == 0
-    assert result.factor_scores.risk_appetite == 100
-    expected = 98.3333333333 * 0.40 + 50 * 0.25 + 0 * 0.25 + 100 * 0.10
+    disposable = result.buy_money_left / 50_000 * 100
+    assert result.factor_scores.disposable_income == pytest.approx(disposable, abs=0.01)
+    assert result.factor_scores.time_horizon == 60
+    assert result.factor_scores.employment == 50
+    assert result.factor_scores.rate_rise_comfort == 100
+    expected = disposable * 0.40 + 60 * 0.25 + 50 * 0.25 + 100 * 0.10
     assert result.composite_score == round(expected, 1)
 
 
@@ -342,17 +353,18 @@ def test_affordability_gate_forces_rent_when_weak_and_renting_materially_cheaper
     result = compute_score(
         "session",
         questionnaire(
-            net_monthly_income=30_000,
+            net_monthly_income=30_500,
             monthly_living_expenses=10_000,
             purchase_price=1_800_000,
-            liquid_savings=100_000,
+            liquid_savings=200_000,
             max_rent_utilities=9_000,
             time_horizon_years=10,
+            rate_rise_response=RateRiseResponse.cover,
         ),
     )
     assert result.composite_score > 55
     assert result.factor_scores.disposable_income < 40
-    assert result.rent_money_left - result.buy_money_left > 0.10 * 30_000
+    assert result.rent_money_left - result.buy_money_left > 0.10 * 30_500
     assert result.affordability_gated is True
     assert result.verdict is Verdict.rent
     assert result.recommendation_strength is RecommendationStrength.moderate_high
@@ -363,16 +375,19 @@ def test_affordability_gate_is_marginal_when_only_one_condition_holds():
     result = compute_score(
         "session",
         questionnaire(
-            net_monthly_income=30_000,
+            net_monthly_income=30_500,
             monthly_living_expenses=10_000,
             purchase_price=1_800_000,
-            liquid_savings=100_000,
+            liquid_savings=200_000,
             max_rent_utilities=17_000,
             time_horizon_years=10,
+            rate_rise_response=RateRiseResponse.cover,
         ),
     )
     assert result.composite_score > 55
     assert result.factor_scores.disposable_income < 40
+    assert result.rent_money_left - result.buy_money_left <= 0.10 * 30_500
+    assert result.pays_off_within_stay is True
     assert result.affordability_gated is True
     assert result.verdict is Verdict.marginal
     assert result.recommendation_strength is RecommendationStrength.low
@@ -394,10 +409,10 @@ def test_gate_resolves_marginal_composite_to_rent_when_both_signals_hold():
             net_monthly_income=32_000,
             monthly_living_expenses=6_000,
             purchase_price=1_850_000,
-            liquid_savings=20_000,
+            liquid_savings=150_000,
             max_rent_utilities=9_000,
-            time_horizon_years=3,
-            risk_appetite=2,
+            time_horizon_years=3.5,
+            rate_rise_response=RateRiseResponse.cut_back,
         ),
     )
     assert 45 < result.composite_score < 55
@@ -416,10 +431,10 @@ def test_gate_leaves_marginal_composite_alone_when_only_one_signal_holds():
             net_monthly_income=32_000,
             monthly_living_expenses=6_000,
             purchase_price=1_850_000,
-            liquid_savings=20_000,
-            max_rent_utilities=17_000,
-            time_horizon_years=3,
-            risk_appetite=2,
+            liquid_savings=150_000,
+            max_rent_utilities=18_000,
+            time_horizon_years=3.5,
+            rate_rise_response=RateRiseResponse.cut_back,
         ),
     )
     assert 45 < result.composite_score < 55

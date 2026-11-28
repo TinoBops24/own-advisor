@@ -3,30 +3,142 @@ import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import AppHeader from "@/components/layout/AppHeader";
+import BreakEvenChart from "@/components/results/BreakEvenChart";
 import FactorStatBar from "@/components/results/FactorStatBar";
 import MetricStrip, { Metric, MetricList } from "@/components/results/MetricStrip";
 import RecommendationHero from "@/components/results/RecommendationHero";
+import ResultChecks from "@/components/results/ResultChecks";
 import StatementInsights from "@/components/results/StatementInsights";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Disclosure from "@/components/ui/Disclosure";
+import InfoTip from "@/components/ui/InfoTip";
 import { useQuestionnaire } from "@/context/QuestionnaireContext";
 import {
   ExplanationContent,
   FACTOR_LABELS,
+  QuestionnaireAnswers,
   ResultsResponse,
   ScoringResult,
   explain,
   getResults,
 } from "@/lib/api-client";
-import { randFormat } from "@/lib/format";
+import { randFormat, rateFormat } from "@/lib/format";
+
+// 0.05 -> "5%"
+const pct = (share: number) => `${Number((share * 100).toFixed(2))}%`;
+
+// Plain-language meanings for the ⓘ tooltips
+const TIPS = {
+  transferDuty: "A tax paid to SARS when you buy a home. Homes up to R1 210 000 pay none.",
+  transferLawyer:
+    "The lawyer (conveyancer) who registers the home in your name. We use the Law Society's guideline fees plus VAT; your lawyer may charge differently.",
+  bondLawyer:
+    "A second lawyer, appointed by the bank, registers your home loan against the property. Also guideline fees plus VAT.",
+  lawyerAdmin:
+    "ID checks the law requires (FICA), plus postage and admin, on each of the two lawyers' bills. Includes VAT.",
+  deeds: "Government fees to record the sale and the loan in the official property register.",
+  initiation: "A once-off fee the bank charges to set up your home loan. This is the legal maximum, which most banks charge.",
+  savings: "What you told us you could put towards buying, after keeping an emergency fund aside.",
+  deposit: "The part of the price you pay yourself. The bank lends you the rest.",
+  repayment: "Your monthly home-loan payment, which covers interest and pays off the loan over 20 years.",
+  serviceFee: "A monthly admin fee the bank charges on a home loan. This is the legal maximum.",
+  levy: "A monthly fee to the body corporate in a complex. It pays for shared areas, security and usually building insurance.",
+  rates: "A monthly tax to your municipality, based on the value of the home.",
+  upkeep: "Money to set aside for repairs and maintenance, about 1% of the price a year.",
+  similarRent: "What a home like this one rents for nearby, as you told us.",
+  loan: "The amount you borrow from the bank: the price minus your deposit.",
+  prime: "The interest rate banks base home loans on. We use prime; your bank may offer a little more or less.",
+};
 
 function debtTenureLabel(scoring: ScoringResult): string {
-  const ongoing = scoring.has_ongoing_debt ? " + ongoing debt" : "";
+  const ongoing = scoring.has_ongoing_debt ? ", plus ongoing debt" : "";
   if (scoring.weighted_debt_tenure_months === null)
     return scoring.has_ongoing_debt ? "Ongoing" : "No debt";
-  return `${scoring.debt_tenure_classification} · ${Math.round(scoring.weighted_debt_tenure_months)} months${ongoing}`;
+  return `About ${Math.round(scoring.weighted_debt_tenure_months)} months${ongoing}`;
+}
+
+// Why a buy-leaning score did not become a Buy, in plain words
+function heldBackReasons(scoring: ScoringResult, takeHome: number): string[] {
+  if (scoring.verdict === "buy" || scoring.composite_score <= 55) return [];
+  if (scoring.cash_shortfall > 0 || scoring.buy_money_left < 0) return [];
+  const reasons: string[] = [];
+  if (scoring.factor_scores.disposable_income < 40)
+    reasons.push("Buying would leave less than 40% of your take-home pay for everything else.");
+  if (scoring.rent_money_left - scoring.buy_money_left > 0.1 * takeHome)
+    reasons.push("Renting a similar home would leave you noticeably more each month.");
+  if (!scoring.pays_off_within_stay) reasons.push("Buying wouldn't pay off before you plan to move.");
+  return reasons;
+}
+
+function paybackSentence(scoring: ScoringResult, plan: number): string {
+  const year = scoring.projection.break_even_year;
+  if (year === null) return "At these numbers, buying doesn't pull ahead of renting within 30 years.";
+  if (year <= plan) return `Buying pulls ahead of renting in year ${year}, within the ${plan} years you plan to stay.`;
+  return `Buying only pulls ahead in year ${year}, after the ${plan} years you plan to stay. If you moved before then, renting would have left you better off.`;
+}
+
+function Breakdown({ scoring, answers }: { scoring: ScoringResult; answers: QuestionnaireAnswers }) {
+  const up = scoring.upfront_costs;
+  const own = scoring.ownership_costs;
+
+  const dayOne: Metric[] = [
+    { label: "Transfer duty", value: randFormat(up.transfer_duty), tip: TIPS.transferDuty },
+    { label: "Transfer lawyer", value: randFormat(up.transfer_attorney_fee), tip: TIPS.transferLawyer },
+    ...(up.bond_attorney_fee ? [{ label: "Home loan lawyer", value: randFormat(up.bond_attorney_fee), tip: TIPS.bondLawyer }] : []),
+    { label: "ID checks and admin", value: randFormat(up.attorney_disbursements), tip: TIPS.lawyerAdmin },
+    { label: "Deeds Office fees", value: randFormat(up.deeds_office_fees), tip: TIPS.deeds },
+    ...(up.bank_initiation_fee ? [{ label: "Bank setup fee", value: randFormat(up.bank_initiation_fee), tip: TIPS.initiation }] : []),
+    { label: "Once-off costs", value: randFormat(up.total), total: true },
+    { label: "Your savings for buying", value: randFormat(answers.liquid_savings), tip: TIPS.savings },
+    scoring.cash_shortfall > 0
+      ? { label: "Still needed", value: randFormat(scoring.cash_shortfall), total: true }
+      : { label: "Left for your deposit", value: randFormat(scoring.bond.deposit), tip: TIPS.deposit, total: true },
+  ];
+
+  const buying: Metric[] = [
+    { label: "Home loan repayment", value: randFormat(own.bond_repayment), tip: TIPS.repayment },
+    ...(own.bank_service_fee ? [{ label: "Bank service fee", value: randFormat(own.bank_service_fee), tip: TIPS.serviceFee }] : []),
+    { label: "Levy", value: randFormat(own.levy), tip: TIPS.levy },
+    {
+      label: "Municipal rates",
+      value: randFormat(own.rates),
+      tip: TIPS.rates,
+      note: own.rates_estimated ? "Our estimate, as you didn't enter them" : undefined,
+    },
+    { label: "Upkeep", value: randFormat(own.maintenance), tip: TIPS.upkeep },
+    { label: "Total if you buy", value: randFormat(own.total), total: true },
+  ];
+  const renting: Metric[] = [
+    { label: "Rent for a similar home", value: randFormat(scoring.target_rent), tip: TIPS.similarRent },
+    { label: "Total if you rent", value: randFormat(scoring.target_rent), total: true },
+  ];
+
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-2">
+      <MetricStrip
+        title="Cash you need on day one"
+        desc="Buying has once-off costs on top of the deposit. They come out of your savings first."
+        items={dayOne}
+      />
+      <MetricStrip
+        title="What it costs each month"
+        desc="Housing costs only. Your living costs and debt are the same either way."
+        items={buying}
+      >
+        <div className="mt-4">
+          <MetricList items={renting} />
+        </div>
+        <p className="py-4 text-sm leading-6 text-on-surface-variant">
+          After your living costs ({randFormat(scoring.effective_living_expenses)}) and debt repayments (
+          {randFormat(scoring.total_monthly_debt)}), that leaves{" "}
+          <strong className="text-on-surface">{randFormat(scoring.buy_money_left)}</strong> a month if you buy and{" "}
+          <strong className="text-on-surface">{randFormat(scoring.rent_money_left)}</strong> if you rent.
+        </p>
+      </MetricStrip>
+    </div>
+  );
 }
 
 export default function ResultsPage({ params }: { params: Promise<{ sessionId: string }> }) {
@@ -94,32 +206,33 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
       </>
     );
 
+  const answers = data.questionnaire;
+  const plan = answers.time_horizon_years;
   const purchasePrice = scoring.bond.principal + scoring.bond.deposit;
-  // Main affordability figures
-  const keyFigures: Metric[] = [
-    { label: "Purchase price", value: randFormat(purchasePrice) },
-    { label: "Deposit", value: randFormat(scoring.bond.deposit) },
-    { label: "Monthly bond repayment", value: randFormat(scoring.bond.monthly_payment) },
-    { label: "Interest rate", value: `${scoring.bond.annual_rate}%` },
-    { label: "Monthly maintenance provision", value: randFormat(scoring.maintenance_provision) },
-  ];
-
-  // Details stay in the full calculation
-  const fullCalculation: Metric[] = [
-    { label: "Bond amount (price less deposit)", value: randFormat(scoring.bond.principal) },
-    { label: "Term", value: `${scoring.bond.term_years} years` },
-    {
-      label: `Monthly debt (${scoring.debt_from_statement ? "statement" : "declared"})`,
-      value: randFormat(scoring.total_monthly_debt),
-    },
-    {
-      label: `Monthly living costs (${scoring.statement_adjusted_expenses ? "statement" : "declared"})`,
-      value: randFormat(scoring.effective_living_expenses),
-    },
-    { label: "Debt tenure", value: debtTenureLabel(scoring) },
-  ];
-
   const neitherFits = scoring.buy_money_left < 0 && scoring.rent_money_left < 0;
+  const heldBack = heldBackReasons(scoring, scoring.declared_income);
+  const stress = scoring.rate_stress;
+
+  const loan: Metric[] = [
+    { label: "Purchase price", value: randFormat(purchasePrice) },
+    { label: "Your deposit", value: randFormat(scoring.bond.deposit), tip: TIPS.deposit },
+    { label: "Amount you'd borrow", value: randFormat(scoring.bond.principal), tip: TIPS.loan },
+    { label: "Interest rate (prime)", value: rateFormat(scoring.bond.annual_rate), tip: TIPS.prime },
+    { label: "Paid back over", value: `${scoring.bond.term_years} years` },
+  ];
+  const otherNumbers: Metric[] = [
+    {
+      label: "Monthly debt repayments",
+      value: randFormat(scoring.total_monthly_debt),
+      note: scoring.debt_from_statement ? "From your bank statement" : "As you told us",
+    },
+    {
+      label: "Monthly living costs",
+      value: randFormat(scoring.effective_living_expenses),
+      note: scoring.statement_adjusted_expenses ? "Raised to match your bank statement" : "As you told us",
+    },
+    { label: "Time left on your debts", value: debtTenureLabel(scoring) },
+  ];
 
   return (
     <>
@@ -137,111 +250,157 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
       <main className="min-h-[calc(100vh-4rem)] bg-surface-dim px-5 py-10">
         <div className="mx-auto flex max-w-6xl flex-col gap-6">
           <RecommendationHero scoring={scoring} />
+          <ResultChecks scoring={scoring} answers={answers} />
+
           {neitherFits && (
             <Alert variant="warning" title="Neither option fits comfortably">
-              On these numbers both buying and renting leave you short each month. The verdict
-              shows the less strained option, but the priority is closing the monthly gap before
-              committing to either.
+              On these numbers both buying and renting leave you short each month. The result shows the less strained
+              option, but the priority is closing the monthly gap before committing to either.
             </Alert>
           )}
-          {scoring.affordability_gated && (
-            <Alert variant="warning" title="Affordability shaped this verdict">
-              {scoring.verdict === "rent"
-                ? "Low disposable income and a materially cheaper rent were decisive here, so the recommendation is rent rather than a closer call."
-                : "Other factors favoured buying, but buying is not clearly affordable on these numbers, so the recommendation was held back from a buy."}
+          {heldBack.length > 0 && (
+            <Alert variant="warning" title="Why this isn't a Buy">
+              Most of your answers point towards buying, but the money doesn&apos;t back it up yet:
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {heldBack.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
             </Alert>
           )}
           {scoring.statement_debt_discrepancy && (
-            <Alert variant="warning" title="The statement shows debt that was not declared">
+            <Alert variant="warning" title="Your statement shows debt you didn't mention">
               Debit orders that look like debt repayments
-              {scoring.statement_monthly_debt
-                ? ` of about ${randFormat(scoring.statement_monthly_debt)} a month`
-                : ""}{" "}
-              appear on the statement, but no debt was declared in the questionnaire. The
-              statement figure was used in the calculation.
+              {scoring.statement_monthly_debt ? ` of about ${randFormat(scoring.statement_monthly_debt)} a month` : ""}{" "}
+              appear on your statement, but no debt was entered in the questions. We used the statement figure.
             </Alert>
           )}
-          <div className="grid items-start gap-6 md:grid-cols-12">
-            <div className="flex flex-col gap-6 md:col-span-7">
-              <Card
-                title={explanation?.title ?? "What this means"}
-                desc={
-                  aiGenerated ? (
-                    <span className="inline-flex items-center gap-1.5 font-medium text-on-primary-container">
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      AI-assisted explanation
-                    </span>
-                  ) : (
-                    <span className="text-on-surface-variant">
-                      Based on your figures — the AI explanation was unavailable
-                    </span>
-                  )
-                }
-              >
-                {explanation ? (
-                  <div className="max-w-prose space-y-4">
-                    <p className="leading-7 text-on-surface">{explanation.summary}</p>
-                    {explanation.key_reasons.length > 0 && (
-                      <ul className="space-y-2">
-                        {explanation.key_reasons.map((reason) => (
-                          <li key={reason} className="flex gap-2 leading-7 text-on-surface">
-                            <span aria-hidden className="text-on-surface-variant">
-                              •
-                            </span>
-                            <span>{reason}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {explanation.next_step && (
-                      <p className="border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-                        {explanation.next_step}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="leading-7 text-on-surface-variant">Loading the explanation…</p>
+
+          <Card
+            title={explanation?.title ?? "What this means"}
+            desc={
+              aiGenerated ? (
+                <span className="inline-flex items-center gap-1.5 font-medium text-on-primary-container">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Written by AI from the numbers below. AI doesn&apos;t change the result.
+                </span>
+              ) : (
+                <span className="text-on-surface-variant">Based on your figures. The AI explanation wasn&apos;t available.</span>
+              )
+            }
+          >
+            {explanation ? (
+              <div className="max-w-prose space-y-4">
+                <p className="leading-7 text-on-surface">{explanation.summary}</p>
+                {explanation.key_reasons.length > 0 && (
+                  <ul className="space-y-2">
+                    {explanation.key_reasons.map((reason) => (
+                      <li key={reason} className="flex gap-2 leading-7 text-on-surface">
+                        <span aria-hidden className="text-on-surface-variant">
+                          •
+                        </span>
+                        <span>{reason}</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </Card>
-              <Disclosure
-                summary="How we calculated this"
-                desc="The factor scores behind the recommendation."
-              >
-                <div className="flex flex-col gap-4">
-                  {FACTOR_LABELS.map(([key, label, weight]) => (
-                    <FactorStatBar
-                      key={key}
-                      label={label}
-                      score={scoring.factor_scores[key]}
-                      hint={`Counts for ${weight}% of the buy score`}
-                    />
-                  ))}
-                </div>
-                <p className="mt-5 max-w-prose border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-                  Each factor contributes by the weight shown under it, combining into a buy score of{" "}
-                  {scoring.composite_score} / 100. Above 55 favours buying and below 45 favours
-                  renting, so a low score is a strong lean towards renting, not a weak
-                  recommendation ({scoring.recommendation_strength} recommendation strength).
-                </p>
-              </Disclosure>
+                {explanation.next_step && (
+                  <p className="border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
+                    {explanation.next_step}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="leading-7 text-on-surface-variant">Loading the explanation…</p>
+            )}
+          </Card>
+
+          <Breakdown scoring={scoring} answers={answers} />
+
+          <Card
+            title="When does buying pay off?"
+            desc="Buying has big costs up front, so it can take years to come out ahead of renting."
+          >
+            <p className="max-w-prose text-lg font-semibold leading-7 text-on-surface">{paybackSentence(scoring, plan)}</p>
+            <p className="mt-2 max-w-prose text-sm leading-6 text-on-surface-variant">
+              The green line is what you&apos;d own if you bought: the home&apos;s value after selling costs, minus what
+              you still owe. The orange line is what you&apos;d have if you rented and invested the money you&apos;d
+              otherwise spend on buying.
+              <InfoTipInline />
+            </p>
+            <div className="mt-5">
+              <BreakEvenChart
+                buy={scoring.projection.buy}
+                rent={scoring.projection.rent}
+                plan={plan}
+                breakEven={scoring.projection.break_even_year}
+              />
             </div>
-            <div className="flex flex-col gap-6 md:col-span-5">
-              <MetricStrip title="Key property figures" items={keyFigures} />
-              <Disclosure summary="View full calculation">
-                <MetricList items={fullCalculation} />
-              </Disclosure>
-              {data.statement_profile && (
-                <StatementInsights profile={data.statement_profile} scoring={scoring} />
-              )}
-              <Alert variant="info">
-                The buying estimate includes a minimum maintenance provision of 1% of the purchase
-                price per year. Property-specific rates, levies, insurance and utilities may
-                require additional budgeting.
-              </Alert>
-            </div>
+            <p className="mt-4 max-w-prose text-xs leading-5 text-on-surface-variant">
+              These are assumptions, not predictions: home prices rise {pct(scoring.projection.house_price_growth)} a
+              year, rents {pct(scoring.projection.rent_growth)}, and invested savings earn{" "}
+              {pct(scoring.projection.investment_return)}. Selling costs are{" "}
+              {pct(scoring.projection.selling_costs_share)} of the price.{" "}
+              <Link href="/methodology" className="font-semibold text-on-primary-container underline">
+                How we work this out
+              </Link>
+            </p>
+          </Card>
+
+          <div className="grid items-start gap-6 md:grid-cols-2">
+            <Card title="If interest rates go up" desc="Home-loan rates change over the years.">
+              <p className="max-w-prose leading-7 text-on-surface">
+                If the prime rate rose by 2 percentage points, to {rateFormat(stress.annual_rate)}, your repayment would go
+                from {randFormat(scoring.bond.monthly_payment)} to{" "}
+                <strong>{randFormat(stress.monthly_payment)}</strong>: {randFormat(stress.increase)} more a month.
+              </p>
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
+                What is the prime rate?
+                <InfoTip label="What is the prime rate?" tip={TIPS.prime} />
+              </p>
+            </Card>
+            <MetricStrip title="Your home loan" items={loan} />
           </div>
+
+          <Disclosure summary="How we weighed it up" desc="The four things behind your result, each scored out of 100.">
+            <div className="flex flex-col gap-4">
+              {FACTOR_LABELS.map(([key, label, weight]) => (
+                <FactorStatBar
+                  key={key}
+                  label={label}
+                  score={scoring.factor_scores[key]}
+                  hint={`Counts for ${weight}% of the overall score`}
+                />
+              ))}
+            </div>
+            <p className="mt-5 max-w-prose border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
+              Together they give an overall score of {scoring.composite_score} out of 100. Over 55 leans towards buying
+              and under 45 towards renting. A buying score still has to pass the money checks above.{" "}
+              <Link href="/methodology" className="font-semibold text-on-primary-container underline">
+                Read the full method
+              </Link>
+            </p>
+          </Disclosure>
+
+          {data.statement_profile && <StatementInsights profile={data.statement_profile} scoring={scoring} />}
+
+          <Disclosure summary="Other numbers we used">
+            <MetricList items={otherNumbers} />
+          </Disclosure>
         </div>
       </main>
     </>
+  );
+}
+
+// Explains the two lines' building blocks for anyone unsure what equity means
+function InfoTipInline() {
+  return (
+    <span className="ml-1 inline-flex align-middle">
+      <InfoTip
+        label="What does what you'd own mean?"
+        tip="If you sold the home, this is roughly what you'd walk away with after paying off the loan and the selling costs. People call it equity."
+      />
+    </span>
   );
 }

@@ -1,6 +1,7 @@
 // Verdict hero with the main cash-flow figures
 
 import Badge from "@/components/ui/Badge";
+import InfoTip from "@/components/ui/InfoTip";
 import { ScoringResult, Verdict } from "@/lib/api-client";
 import { cashPosition, randFormat } from "@/lib/format";
 
@@ -12,16 +13,30 @@ const VERDICT_TITLES: Record<Verdict, string> = {
 
 function subline(scoring: ScoringResult): string {
   const gap = randFormat(Math.abs(scoring.money_left_difference));
+  const rentCheaper = scoring.money_left_difference < 0;
   if (scoring.verdict === "rent") {
-    return scoring.buy_money_left < 0
-      ? "Buying would run short each month on these numbers, while renting keeps your budget in the clear."
-      : `Renting leaves your monthly budget ${gap} more breathing room than buying right now.`;
+    if (scoring.cash_shortfall > 0)
+      return "Your savings don't yet cover the once-off costs of buying, so renting makes sense for now.";
+    if (scoring.buy_money_left < 0)
+      return "Buying would run short each month on these numbers, while renting keeps your budget in the clear.";
+    if (!scoring.pays_off_within_stay)
+      return rentCheaper
+        ? `Renting a similar home leaves you ${gap} more each month, and buying wouldn't pay off before you plan to move.`
+        : "Buying costs less each month, but its once-off costs wouldn't pay off before you plan to move.";
+    return `Renting a similar home leaves you ${gap} more each month than buying.`;
   }
   if (scoring.verdict === "buy") {
-    return "The monthly costs of buying fit inside your budget, so you can build equity without stretching.";
+    return "The costs of buying fit your budget, and buying pays off within the time you plan to stay.";
   }
-  return "The numbers are close enough that both options are workable — the detail below matters more than the verdict.";
+  return "The numbers are close, so both options could work. The details below matter more than the headline.";
 }
+
+const CLEAR_CUT: Record<string, string> = {
+  low: "Not very",
+  moderate: "Fairly",
+  "moderate-high": "Quite",
+  high: "Very",
+};
 
 // Green is reserved for available money; red for a shortfall
 function moneyTone(value: number): string {
@@ -33,12 +48,12 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
   const betterOption = Math.max(scoring.buy_money_left, scoring.rent_money_left);
   const figures = [
     {
-      label: "If buying, each month",
+      label: "Left over each month if you buy",
       value: cashPosition(scoring.buy_money_left),
       tone: moneyTone(scoring.buy_money_left),
     },
     {
-      label: "If renting, each month",
+      label: "Left over each month if you rent",
       value: cashPosition(scoring.rent_money_left),
       tone: moneyTone(scoring.rent_money_left),
     },
@@ -71,8 +86,12 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
             {scoring.verdict === "marginal" && <Badge color="warning">Close call</Badge>}
           </div>
           {/* The composite score lives in "How we calculated this" */}
-          <p className="mt-1 text-sm text-on-surface-variant">
-            {scoring.recommendation_strength} recommendation strength
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-on-surface-variant">
+            How clear-cut: {CLEAR_CUT[scoring.recommendation_strength]}
+            <InfoTip
+              label="What does clear-cut mean?"
+              tip="How far your result is from a toss-up. If it's not very clear-cut, small changes to your numbers could change the answer."
+            />
           </p>
           <p className="mt-3 max-w-prose leading-7 text-on-surface-variant">{subline(scoring)}</p>
         </div>

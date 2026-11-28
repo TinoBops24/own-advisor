@@ -23,7 +23,8 @@ export default function InfoTip({ label, tip }: { label: string; tip: string }) 
       <span
         role="tooltip"
         id={id}
-        className="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[16rem] -translate-x-1/2 rounded-md bg-inverse-surface px-3 py-2 text-xs leading-5 text-inverse-on-surface opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+        // Opens to the right of the icon: the icons sit beside labels on the left, so a centred tip would clip off phone screens
+        className="pointer-events-none invisible absolute bottom-full left-0 z-10 mb-2 w-max max-w-[min(16rem,75vw)] rounded-md bg-inverse-surface px-3 py-2 text-xs font-normal leading-5 text-inverse-on-surface opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
       >
         {tip}
       </span>

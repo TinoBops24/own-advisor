@@ -3,6 +3,13 @@
 from enum import Enum
 from pydantic import BaseModel, Field
 
+from app.config import (
+    HOUSE_PRICE_GROWTH,
+    INVESTMENT_RETURN,
+    OWNER_COST_GROWTH,
+    RENT_GROWTH,
+    SELLING_COSTS_SHARE,
+)
 from app.models.questionnaire import QuestionnaireCreate
 from app.models.transaction import StatementProfile
 
@@ -41,8 +48,8 @@ class FactorScores(BaseModel):
 
     disposable_income: float = Field(..., ge=0, le=100)
     time_horizon: float = Field(..., ge=0, le=100)
-    job_city_stability: float = Field(..., ge=0, le=100)
-    risk_appetite: float = Field(..., ge=0, le=100)
+    employment: float = Field(..., ge=0, le=100)
+    rate_rise_comfort: float = Field(..., ge=0, le=100)
 
 
 class BondFigures(BaseModel):
@@ -53,6 +60,64 @@ class BondFigures(BaseModel):
     annual_rate: float
     term_years: int
     monthly_payment: float
+
+
+class UpfrontCosts(BaseModel):
+    # Once-off buying costs, paid from savings before the deposit
+    # Attorney fees follow the LSSA guideline and include VAT; attorneys may charge differently
+
+    transfer_duty: float
+    transfer_attorney_fee: float
+    bond_attorney_fee: float
+    # FICA checks and sundries on both instructions, including VAT
+    attorney_disbursements: float
+    # Transfer and bond registration, including lodgement
+    deeds_office_fees: float
+    bank_initiation_fee: float
+    total: float
+
+
+class OwnershipCosts(BaseModel):
+    # Monthly cost of owning
+
+    bond_repayment: float
+    bank_service_fee: float
+    levy: float
+    rates: float
+    # True when the rates were not given and a rough share of the price was used
+    rates_estimated: bool
+    maintenance: float
+    total: float
+
+
+class BondAffordability(BaseModel):
+    # Repayment against gross income; None when gross income was not given
+
+    share_of_gross: float | None = None
+    limit_share: float
+    likely_approval: bool | None = None
+
+
+class RateStress(BaseModel):
+    # Repayment if prime rose by the stress margin
+
+    annual_rate: float
+    monthly_payment: float
+    increase: float
+
+
+class WealthProjection(BaseModel):
+    # Index is years from now; buy is equity after selling costs, rent is invested savings
+
+    buy: list[float]
+    rent: list[float]
+    break_even_year: int | None = None
+    # The assumptions behind the lines, so the page describes exactly what was used
+    house_price_growth: float = HOUSE_PRICE_GROWTH
+    rent_growth: float = RENT_GROWTH
+    owner_cost_growth: float = OWNER_COST_GROWTH
+    investment_return: float = INVESTMENT_RETURN
+    selling_costs_share: float = SELLING_COSTS_SHARE
 
 
 class ScoreRequest(BaseModel):
@@ -99,6 +164,18 @@ class ScoringResult(BaseModel):
     # True when the statement debt figure was used
     debt_from_statement: bool = False
     statement_debt_discrepancy: bool = False
+    # Finance model
+    upfront_costs: UpfrontCosts | None = None
+    # Once-off costs the savings do not cover; buying is not possible yet when above zero
+    cash_shortfall: float = 0.0
+    ownership_costs: OwnershipCosts | None = None
+    bond_affordability: BondAffordability | None = None
+    rate_stress: RateStress | None = None
+    # None when first-time-buyer status or gross income was not given
+    first_home_finance_eligible: bool | None = None
+    projection: WealthProjection | None = None
+    # True when buying pulls ahead within the planned stay
+    pays_off_within_stay: bool = False
 
 
 class ExplainRequest(BaseModel):

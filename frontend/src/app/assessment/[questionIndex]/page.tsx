@@ -9,12 +9,11 @@ import QuestionScreen from "@/components/questionnaire/QuestionScreen";
 import CurrencyInput from "@/components/questionnaire/CurrencyInput";
 import DebtEditor from "@/components/questionnaire/DebtEditor";
 import LivingArrangementSelector from "@/components/questionnaire/LivingArrangementSelector";
-import RiskSelector from "@/components/questionnaire/RiskSelector";
+import ChoiceSelector from "@/components/questionnaire/ChoiceSelector";
 import YesNoToggle from "@/components/questionnaire/YesNoToggle";
 import { useQuestionnaire } from "@/context/QuestionnaireContext";
 import {
   QuestionDef,
-  RISK_OPTIONS,
   SessionAnswers,
   TOTAL_QUESTIONS,
   headlineFor,
@@ -74,13 +73,30 @@ function QuestionField({
       );
     case "debts":
       return <DebtEditor debts={answers.debts} onChange={(value) => setAnswer("debts", value)} />;
-    case "risk":
+    case "choice":
       return (
-        <RiskSelector
-          options={RISK_OPTIONS}
-          value={answers[question.field] as number | null}
-          onChange={(value) => setAnswer(question.field, value)}
+        <ChoiceSelector
+          name={question.field}
+          label={question.inputLabel}
+          options={question.options ?? []}
+          value={answers[question.field] as string | null}
+          onChange={(value) => setAnswer(question.field, value as SessionAnswers[keyof SessionAnswers])}
         />
+      );
+    case "text":
+      return (
+        <label className="block">
+          <span className="font-mono text-label-caps uppercase text-on-surface-variant">{question.inputLabel}</span>
+          <input
+            type="text"
+            autoFocus
+            maxLength={120}
+            value={answers[question.field] as string}
+            onChange={(event) => setAnswer(question.field, event.target.value)}
+            placeholder={question.placeholder}
+            className="mt-2 w-full rounded border border-outline-variant bg-surface px-4 py-3 text-body-lg text-on-surface outline-none placeholder:text-on-surface-variant/50 focus:border-primary"
+          />
+        </label>
       );
   }
 }
