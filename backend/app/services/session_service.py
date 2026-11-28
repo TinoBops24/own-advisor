@@ -38,7 +38,7 @@ def purge_expired(db: Session) -> None:
         db.execute(
             text(
                 "DELETE FROM sessions "
-                "WHERE created_at < DATEADD(HOUR, -:hours, SYSUTCDATETIME())"
+                "WHERE created_at < (now() AT TIME ZONE 'utc') - make_interval(hours => :hours)"
             ),
             {"hours": SESSION_TTL_HOURS},
         )

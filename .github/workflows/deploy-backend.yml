@@ -10,8 +10,8 @@ on:
   workflow_dispatch:
 
 env:
-  ACR_NAME: buyrentadvisoracr
-  ACR_LOGIN_SERVER: buyrentadvisoracr.azurecr.io
+  ACR_NAME: buyrentadvisoracruae
+  ACR_LOGIN_SERVER: buyrentadvisoracruae.azurecr.io
   IMAGE_NAME: buy-rent-api
   CONTAINER_APP_NAME: buy-rent-api
   RESOURCE_GROUP: buy-rent-advisor-rg
