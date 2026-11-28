@@ -7,7 +7,7 @@ Buy or Rent Advisor is a South African financial decision-support application th
 * FastAPI
 * Next.js
 * Tailwind CSS
-* Azure SQL
+* Azure Database for PostgreSQL
 * Azure AI Document Intelligence
 
 ## Running Locally

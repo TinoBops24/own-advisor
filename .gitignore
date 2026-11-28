@@ -53,3 +53,9 @@ dist/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Local AI agent tooling (skills installed with `npx skills add`, personal settings)
+.agents/
+.claude/skills/
+.claude/settings.local.json
+skills-lock.json

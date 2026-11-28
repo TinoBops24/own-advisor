@@ -13,10 +13,10 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Uuid,
     create_engine,
     text,
 )
-from sqlalchemy.dialects.mssql import UNIQUEIDENTIFIER
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
@@ -31,7 +31,7 @@ class SessionRow(Base):
 
     __tablename__ = "sessions"
 
-    id = Column(UNIQUEIDENTIFIER, primary_key=True, default=lambda: str(uuid.uuid4()))
+    id = Column(Uuid(as_uuid=False), primary_key=True, default=lambda: str(uuid.uuid4()))
     income = Column(Numeric(12, 2), nullable=False)
     savings = Column(Numeric(12, 2), nullable=False)
     purchase_price = Column(Numeric(12, 2), nullable=False)
@@ -55,7 +55,7 @@ class SessionRow(Base):
     # Statement header period
     statement_period_start = Column(Date, nullable=True)
     statement_period_end = Column(Date, nullable=True)
-    created_at = Column(DateTime, nullable=False, server_default=text("SYSUTCDATETIME()"))
+    created_at = Column(DateTime, nullable=False, server_default=text("(now() AT TIME ZONE 'utc')"))
 
 
 class DebtRow(Base):
@@ -63,7 +63,7 @@ class DebtRow(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     session_id = Column(
-        UNIQUEIDENTIFIER, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
     )
     debt_type = Column(String(30), nullable=False)
     monthly_repayment = Column(Numeric(12, 2), nullable=False)
@@ -78,7 +78,7 @@ class TransactionRow(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     session_id = Column(
-        UNIQUEIDENTIFIER, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
     )
     description = Column(String(400), nullable=False)
     amount = Column(Numeric(12, 2), nullable=False)
@@ -96,23 +96,19 @@ class ScoringRow(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     session_id = Column(
-        UNIQUEIDENTIFIER, ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False
     )
     verdict = Column(String(10), nullable=False)
     composite_score = Column(Numeric(5, 1), nullable=False)
     factor_scores = Column(Text, nullable=False)
 
 
-# Give paused Azure SQL databases time to wake up
 # Replace dropped pooled connections before use
-RESUME_TIMEOUT_SECONDS = 90
-
 # API returns 503 without DB
 engine = (
     create_engine(
         settings.database_url,
         pool_pre_ping=True,
-        connect_args={"timeout": RESUME_TIMEOUT_SECONDS},
     )
     if settings.database_url
     else None
