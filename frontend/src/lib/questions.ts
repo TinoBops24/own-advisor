@@ -1,6 +1,9 @@
 // Static questionnaire content; only typed answers are saved
 
 export type LivingArrangement = "renting" | "paying_mortgage" | "own_outright";
+export type PropertyType = "sectional_title" | "freehold";
+export type EmploymentType = "permanent" | "contract" | "self_employed";
+export type RateRiseResponse = "cover" | "cut_back" | "struggle";
 export type DebtType =
   | "vehicle_finance"
   | "personal_loan"
@@ -20,39 +23,52 @@ export interface DebtAnswer {
 
 export interface SessionAnswers {
   net_monthly_income: number | null;
+  gross_monthly_income: number | null;
+  first_time_buyer: boolean | null;
   living_arrangement: LivingArrangement | null;
   current_housing_cost: number | null;
-  liquid_savings: number | null;
   purchase_price: number | null;
+  location: string;
+  property_type: PropertyType | null;
+  monthly_levy: number | null;
+  monthly_rates: number | null;
+  // Rent for a home like the one being bought; the API field name predates that meaning
+  max_rent_utilities: number | null;
+  liquid_savings: number | null;
   monthly_living_expenses: number | null;
   debts: DebtAnswer[];
-  job_city_stability: boolean | null;
   time_horizon_years: number | null;
-  max_rent_utilities: number | null;
-  risk_appetite: number | null;
+  employment_type: EmploymentType | null;
+  rate_rise_response: RateRiseResponse | null;
 }
 
 export const EMPTY_ANSWERS: SessionAnswers = {
   net_monthly_income: null,
+  gross_monthly_income: null,
+  first_time_buyer: null,
   living_arrangement: null,
   current_housing_cost: null,
-  liquid_savings: null,
   purchase_price: null,
+  location: "",
+  property_type: null,
+  monthly_levy: null,
+  monthly_rates: null,
+  max_rent_utilities: null,
+  liquid_savings: null,
   monthly_living_expenses: null,
   debts: [],
-  job_city_stability: null,
   time_horizon_years: null,
-  max_rent_utilities: null,
-  risk_appetite: null,
+  employment_type: null,
+  rate_rise_response: null,
 };
 
-export type FieldType =
-  | "currency"
-  | "years"
-  | "toggle"
-  | "risk"
-  | "living-arrangement"
-  | "debts";
+export type FieldType = "currency" | "years" | "toggle" | "choice" | "text" | "living-arrangement" | "debts";
+
+export interface ChoiceOption {
+  value: string;
+  title: string;
+  description?: string;
+}
 
 export interface QuestionDef {
   index: number;
@@ -70,6 +86,10 @@ export interface QuestionDef {
   inputLabel: string;
   suffix?: string;
   allowZero?: boolean;
+  // A blank answer is allowed and sent as null
+  optional?: boolean;
+  options?: ChoiceOption[];
+  placeholder?: string;
 }
 
 export function headlineFor(question: QuestionDef, answers: SessionAnswers): string {
@@ -89,6 +109,7 @@ export function subtextFor(question: QuestionDef, answers: SessionAnswers): stri
 }
 
 export const QUESTIONS: QuestionDef[] = [
+  // Step 1: about you
   {
     index: 1,
     step: 1,
@@ -105,6 +126,29 @@ export const QUESTIONS: QuestionDef[] = [
   {
     index: 2,
     step: 1,
+    category: "Income",
+    field: "gross_monthly_income",
+    type: "currency",
+    headline: "What is your gross monthly household income?",
+    subtext: "Before tax, for everyone who would be on the bond together.",
+    whyWeAsk:
+      "banks usually keep a bond repayment within 30% of gross income, and the First Home Finance subsidy is based on household income.",
+    inputLabel: "GROSS HOUSEHOLD INCOME (ZAR)",
+    suffix: "/ month",
+  },
+  {
+    index: 3,
+    step: 1,
+    category: "Income",
+    field: "first_time_buyer",
+    type: "toggle",
+    headline: "Would this be your first home?",
+    whyWeAsk: "first-time buyers may qualify for the government's First Home Finance subsidy.",
+    inputLabel: "FIRST HOME",
+  },
+  {
+    index: 4,
+    step: 1,
     category: "Current living situation",
     field: "living_arrangement",
     type: "living-arrangement",
@@ -115,7 +159,7 @@ export const QUESTIONS: QuestionDef[] = [
     inputLabel: "CURRENT LIVING ARRANGEMENT",
   },
   {
-    index: 3,
+    index: 5,
     step: 1,
     category: "Current living situation",
     field: "current_housing_cost",
@@ -133,38 +177,112 @@ export const QUESTIONS: QuestionDef[] = [
       own_outright: "Enter 0 if you have no ongoing housing costs.",
     },
     whyWeAsk:
-      "comparing what you pay today with a bond or your target rent shows how much your monthly housing commitment would actually change.",
+      "comparing what you pay today with a bond or a similar rental shows how much your monthly housing cost would actually change.",
     inputLabel: "CURRENT HOUSING COST (ZAR)",
     suffix: "/ month",
     allowZero: true,
   },
-  {
-    index: 4,
-    step: 2,
-    category: "Affordability",
-    field: "liquid_savings",
-    type: "currency",
-    headline: "How much have you saved toward a deposit?",
-    whyWeAsk:
-      "a bigger deposit shrinks the bond, which lowers the monthly repayment in the buying scenario.",
-    inputLabel: "TOTAL SAVINGS (ZAR)",
-    allowZero: true,
-  },
-  {
-    index: 5,
-    step: 2,
-    category: "Affordability",
-    field: "purchase_price",
-    type: "currency",
-    headline: "What's the purchase price of the house you're considering?",
-    whyWeAsk:
-      "the price sets the bond size and the minimum monthly maintenance provision.",
-    inputLabel: "PURCHASE PRICE (ZAR)",
-  },
+
+  // Step 2: the home
   {
     index: 6,
     step: 2,
-    category: "Affordability",
+    category: "The home",
+    field: "purchase_price",
+    type: "currency",
+    headline: "What's the purchase price of the home you're considering?",
+    whyWeAsk: "the price sets the transfer duty, attorney fees, the bond and the upkeep allowance.",
+    inputLabel: "PURCHASE PRICE (ZAR)",
+  },
+  {
+    index: 7,
+    step: 2,
+    category: "The home",
+    field: "location",
+    type: "text",
+    headline: "Where is the home?",
+    subtext: "Suburb and city is enough. You can leave this blank.",
+    whyWeAsk: "it lets your results link straight to homes for sale and to rent in that area.",
+    inputLabel: "SUBURB AND CITY",
+    placeholder: "e.g. Randburg, Johannesburg",
+    optional: true,
+  },
+  {
+    index: 8,
+    step: 2,
+    category: "The home",
+    field: "property_type",
+    type: "choice",
+    headline: "What type of home is it?",
+    whyWeAsk:
+      "a sectional title home has a monthly levy, which usually covers building insurance; a freehold house usually doesn't.",
+    inputLabel: "TYPE OF HOME",
+    options: [
+      { value: "sectional_title", title: "Sectional title", description: "A flat, or a townhouse in a complex" },
+      { value: "freehold", title: "Freehold", description: "A house on its own plot" },
+    ],
+  },
+  {
+    index: 9,
+    step: 2,
+    category: "The home",
+    field: "monthly_levy",
+    type: "currency",
+    headline: "What is the monthly levy?",
+    subtext: "It's on the property listing. Enter 0 if there's none, as with most freehold houses.",
+    whyWeAsk: "the levy is part of the monthly cost of owning, on top of the bond.",
+    inputLabel: "MONTHLY LEVY (ZAR)",
+    suffix: "/ month",
+    allowZero: true,
+  },
+  {
+    index: 10,
+    step: 2,
+    category: "The home",
+    field: "monthly_rates",
+    type: "currency",
+    headline: "What are the monthly municipal rates?",
+    subtext: "Most listings show them. Leave blank if you don't know and we'll estimate them.",
+    whyWeAsk:
+      "rates differ between municipalities, so the real figure is better than our estimate from the price.",
+    inputLabel: "MONTHLY RATES (ZAR)",
+    suffix: "/ month",
+    allowZero: true,
+    optional: true,
+  },
+  {
+    index: 11,
+    step: 2,
+    category: "The home",
+    field: "max_rent_utilities",
+    type: "currency",
+    headline: "What does a similar home rent for in that area?",
+    subtext:
+      "Look up a few homes like this one for rent on Property24 or Private Property. Rent only; owners pay water and electricity too.",
+    whyWeAsk:
+      "comparing the same home bought or rented is the only fair comparison. Your rent budget wouldn't be like-for-like.",
+    inputLabel: "RENT FOR A SIMILAR HOME (ZAR)",
+    suffix: "/ month",
+  },
+
+  // Step 3: your money
+  {
+    index: 12,
+    step: 3,
+    category: "Your money",
+    field: "liquid_savings",
+    type: "currency",
+    headline: "How much could you put towards buying?",
+    subtext: "Your savings, leaving out the emergency fund you want to keep.",
+    whyWeAsk:
+      "transfer and bond costs are paid from this first. Only what's left becomes your deposit.",
+    inputLabel: "SAVINGS FOR BUYING (ZAR)",
+    allowZero: true,
+  },
+  {
+    index: 13,
+    step: 3,
+    category: "Your money",
     field: "monthly_living_expenses",
     type: "currency",
     headline: "Roughly how much do you spend each month on living costs?",
@@ -176,9 +294,9 @@ export const QUESTIONS: QuestionDef[] = [
     allowZero: true,
   },
   {
-    index: 7,
-    step: 2,
-    category: "Affordability",
+    index: 14,
+    step: 3,
+    category: "Your money",
     field: "debts",
     type: "debts",
     headline: "What debt repayments do you currently have?",
@@ -188,63 +306,52 @@ export const QUESTIONS: QuestionDef[] = [
       "repayments reduce the money available each month, while the remaining term shows when that cash may become available again.",
     inputLabel: "EXISTING DEBTS",
   },
+
+  // Step 4: your plans
   {
-    index: 8,
-    step: 3,
-    category: "Commitment",
-    field: "job_city_stability",
-    type: "toggle",
-    headline: "Do you expect to stay in the same job and city for the next few years?",
-    whyWeAsk:
-      "buying is a long-term commitment, so stable work and location materially strengthen the case for ownership.",
-    inputLabel: "STAYING PUT",
-  },
-  {
-    index: 9,
-    step: 3,
-    category: "Commitment",
+    index: 15,
+    step: 4,
+    category: "Your plans",
     field: "time_horizon_years",
     type: "years",
     headline: "If you bought the home you're considering, how long would you plan to live there?",
-    subtext:
-      "Short stays may not recover the upfront and resale costs of buying. Six years or more is treated as a long horizon.",
+    subtext: "Buying has large once-off costs, so it usually takes years to pay off.",
     whyWeAsk:
-      "how long you plan to stay helps us assess whether buying's upfront and ongoing costs are likely to pay off over time.",
+      "we work out the year buying pulls ahead of renting and check whether you'd still be living there.",
     inputLabel: "TIME HORIZON",
     suffix: "years",
   },
   {
-    index: 10,
+    index: 16,
     step: 4,
-    category: "Readiness",
-    field: "max_rent_utilities",
-    type: "currency",
-    headline: "What could you comfortably pay in rent and utilities each month?",
-    whyWeAsk:
-      "we use this to estimate how much money renting would leave each month beside the buying estimate.",
-    inputLabel: "RENT + UTILITIES (ZAR)",
-    suffix: "/ month",
+    category: "Your plans",
+    field: "employment_type",
+    type: "choice",
+    headline: "How are you employed?",
+    whyWeAsk: "banks look at employment type when they decide whether to approve a bond.",
+    inputLabel: "EMPLOYMENT",
+    options: [
+      { value: "permanent", title: "Permanent", description: "A permanent salaried job" },
+      { value: "contract", title: "Contract", description: "A fixed-term or renewable contract" },
+      { value: "self_employed", title: "Self-employed", description: "Your own business or freelance work" },
+    ],
   },
   {
-    index: 11,
+    index: 17,
     step: 4,
-    category: "Readiness",
-    field: "risk_appetite",
-    type: "risk",
-    headline: "How do you feel about financial risk?",
-    subtext: "This reflects how comfortable you are with the financial uncertainty of ownership.",
+    category: "Your plans",
+    field: "rate_rise_response",
+    type: "choice",
+    headline: "If your bond repayment went up by R1 000 next year, what would you do?",
     whyWeAsk:
-      "a bond exposes you to rate changes; renting trades that risk for less control over long-term housing costs.",
-    inputLabel: "RISK APPETITE",
+      "interest rates change over the life of a bond, and a rise lands straight on your monthly budget.",
+    inputLabel: "IF RATES ROSE",
+    options: [
+      { value: "cover", title: "Cover it without changing much" },
+      { value: "cut_back", title: "Cut back on other spending" },
+      { value: "struggle", title: "Struggle to pay it" },
+    ],
   },
-];
-
-export const RISK_OPTIONS = [
-  { value: 1 as const, title: "Very cautious", description: "Certainty matters most; avoid risk" },
-  { value: 2 as const, title: "Cautious", description: "Prefer safety over higher returns" },
-  { value: 3 as const, title: "Balanced", description: "Weigh risk and reward evenly" },
-  { value: 4 as const, title: "Comfortable", description: "Accept some risk for better outcomes" },
-  { value: 5 as const, title: "Adventurous", description: "Embrace risk for maximum upside" },
 ];
 
 export const TOTAL_QUESTIONS = QUESTIONS.length;

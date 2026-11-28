@@ -6,7 +6,14 @@ export function isAnswerValid(question: QuestionDef, answers: SessionAnswers): b
   switch (question.type) {
     case "currency": {
       const value = answers[question.field];
+      if (value === null && question.optional) return true;
       return typeof value === "number" && (question.allowZero ? value >= 0 : value > 0);
+    }
+    case "choice":
+      return answers[question.field] !== null;
+    case "text": {
+      const value = answers[question.field];
+      return question.optional || (typeof value === "string" && value.trim() !== "");
     }
     case "years": {
       const value = answers[question.field];
@@ -14,10 +21,6 @@ export function isAnswerValid(question: QuestionDef, answers: SessionAnswers): b
     }
     case "toggle":
       return typeof answers[question.field] === "boolean";
-    case "risk": {
-      const value = answers[question.field];
-      return typeof value === "number" && value >= 1 && value <= 5;
-    }
     case "living-arrangement":
       return answers.living_arrangement !== null;
     case "debts":

@@ -12,7 +12,15 @@ from sqlalchemy.orm import Session
 
 from app.config import SESSION_TTL_HOURS
 from app.db.session import DebtRow, ScoringRow, SessionRow, TransactionRow
-from app.models.questionnaire import DebtEntry, DebtType, LivingArrangement, QuestionnaireCreate
+from app.models.questionnaire import (
+    DebtEntry,
+    DebtType,
+    EmploymentType,
+    LivingArrangement,
+    PropertyType,
+    QuestionnaireCreate,
+    RateRiseResponse,
+)
 from app.models.scoring import ScoringResult
 from app.models.transaction import Category, ClassifiedTransaction, SourceTier
 from app.services import decision_engine
@@ -54,10 +62,15 @@ def create(db: Session, payload: QuestionnaireCreate) -> SessionRow:
         current_housing_cost=payload.current_housing_cost,
         living_arrangement=payload.living_arrangement.value,
         location=payload.location,
-        job_city_stability=payload.job_city_stability,
+        employment_type=payload.employment_type.value,
         time_horizon=payload.time_horizon_years,
         max_rent_utilities=payload.max_rent_utilities,
-        risk_appetite=payload.risk_appetite,
+        rate_rise_response=payload.rate_rise_response.value,
+        gross_income=payload.gross_monthly_income,
+        first_time_buyer=payload.first_time_buyer,
+        property_type=payload.property_type.value if payload.property_type else None,
+        monthly_levy=payload.monthly_levy,
+        monthly_rates=payload.monthly_rates,
     )
     db.add(row)
     db.flush()
@@ -84,6 +97,23 @@ def get(db: Session, session_id: str) -> SessionRow | None:
     return db.get(SessionRow, session_id)
 
 
+def _employment(row: SessionRow) -> EmploymentType:
+    # Sessions from before the questionnaire update only have the yes/no stability answer
+    if row.employment_type:
+        return EmploymentType(row.employment_type)
+    return EmploymentType.permanent if row.job_city_stability else EmploymentType.contract
+
+
+def _rate_rise(row: SessionRow) -> RateRiseResponse:
+    # Older sessions answered on a 1-5 comfort scale
+    if row.rate_rise_response:
+        return RateRiseResponse(row.rate_rise_response)
+    appetite = row.risk_appetite or 3
+    if appetite >= 4:
+        return RateRiseResponse.cover
+    return RateRiseResponse.cut_back if appetite >= 2 else RateRiseResponse.struggle
+
+
 def questionnaire_from_row(db: Session, row: SessionRow) -> QuestionnaireCreate:
     debts = db.query(DebtRow).filter(DebtRow.session_id == row.id).all()
     return QuestionnaireCreate(
@@ -103,10 +133,15 @@ def questionnaire_from_row(db: Session, row: SessionRow) -> QuestionnaireCreate:
             for debt in debts
         ],
         location=row.location,
-        job_city_stability=bool(row.job_city_stability),
+        employment_type=_employment(row),
         time_horizon_years=float(row.time_horizon),
         max_rent_utilities=float(row.max_rent_utilities),
-        risk_appetite=int(row.risk_appetite),
+        rate_rise_response=_rate_rise(row),
+        gross_monthly_income=float(row.gross_income) if row.gross_income is not None else None,
+        first_time_buyer=row.first_time_buyer,
+        property_type=PropertyType(row.property_type) if row.property_type else None,
+        monthly_levy=float(row.monthly_levy or 0),
+        monthly_rates=float(row.monthly_rates) if row.monthly_rates is not None else None,
     )
 
 

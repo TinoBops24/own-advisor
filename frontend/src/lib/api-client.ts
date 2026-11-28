@@ -18,13 +18,38 @@ export type IncomeCheck =
 export interface FactorScores {
   disposable_income: number;
   time_horizon: number;
-  job_city_stability: number;
-  risk_appetite: number;
+  employment: number;
+  rate_rise_comfort: number;
 }
 
+// Upper bounds are null for an open-ended top band
 export interface Rates {
   prime_rate: number;
   prime_checked: string; // ISO date
+  bond_term_years: number;
+  transfer_duty: [number | null, number, number][]; // [upper, duty at lower bound, rate above it]
+  conveyancing_fees: [number | null, number, number, number, number][]; // [upper, base, lower, step, per step]
+  deeds_transfer_fees: [number | null, number][];
+  deeds_bond_fees: [number | null, number][];
+  deeds_lodgement_fee: number;
+  fica_fee_per_person: number;
+  attorney_sundries: number;
+  vat_rate: number;
+  bank_initiation_fee: number;
+  bank_service_fee: number;
+  maintenance_share: number;
+  rates_fallback_share: number;
+  bank_repayment_limit: number;
+  rate_stress_points: number;
+  first_home_finance_income_limit: number;
+  projection: {
+    years: number;
+    house_price_growth: number;
+    rent_growth: number;
+    owner_cost_growth: number;
+    investment_return: number;
+    selling_costs_share: number;
+  };
 }
 
 // Server-side read of the backend's prime rate; re-fetched hourly, null if the API is unreachable
@@ -44,8 +69,8 @@ export async function getRates(): Promise<Rates | null> {
 export const FACTOR_LABELS: [keyof FactorScores, string, number][] = [
   ["disposable_income", "Disposable income", 40],
   ["time_horizon", "Time horizon", 25],
-  ["job_city_stability", "Job & city stability", 25],
-  ["risk_appetite", "Risk appetite", 10],
+  ["employment", "Employment", 25],
+  ["rate_rise_comfort", "Coping with a rate rise", 10],
 ];
 
 export interface BondFigures {
@@ -86,6 +111,69 @@ export interface ScoringResult {
   statement_monthly_debt: number | null;
   debt_from_statement: boolean;
   statement_debt_discrepancy: boolean;
+  // Finance model
+  upfront_costs: UpfrontCosts;
+  cash_shortfall: number;
+  ownership_costs: OwnershipCosts;
+  bond_affordability: BondAffordability;
+  rate_stress: RateStress;
+  first_home_finance_eligible: boolean | null;
+  projection: WealthProjection;
+  pays_off_within_stay: boolean;
+}
+
+export interface UpfrontCosts {
+  transfer_duty: number;
+  transfer_attorney_fee: number;
+  bond_attorney_fee: number;
+  attorney_disbursements: number;
+  deeds_office_fees: number;
+  bank_initiation_fee: number;
+  total: number;
+}
+
+export interface OwnershipCosts {
+  bond_repayment: number;
+  bank_service_fee: number;
+  levy: number;
+  rates: number;
+  rates_estimated: boolean;
+  maintenance: number;
+  total: number;
+}
+
+export interface BondAffordability {
+  share_of_gross: number | null;
+  limit_share: number;
+  likely_approval: boolean | null;
+}
+
+export interface RateStress {
+  annual_rate: number;
+  monthly_payment: number;
+  increase: number;
+}
+
+// Index is years from now
+export interface WealthProjection {
+  buy: number[];
+  rent: number[];
+  break_even_year: number | null;
+  // Assumptions behind the lines, as yearly shares (0.05 = 5%)
+  house_price_growth: number;
+  rent_growth: number;
+  owner_cost_growth: number;
+  investment_return: number;
+  selling_costs_share: number;
+}
+
+// The answers the results page refers back to
+export interface QuestionnaireAnswers {
+  liquid_savings: number;
+  gross_monthly_income: number | null;
+  first_time_buyer: boolean | null;
+  location: string | null;
+  time_horizon_years: number;
 }
 
 export interface StatementProfile {
@@ -119,6 +207,7 @@ export interface ExplanationContent {
 
 export interface ResultsResponse {
   session_id: string;
+  questionnaire: QuestionnaireAnswers;
   scoring: ScoringResult | null;
   explanation: ExplanationContent | null;
   statement_profile: StatementProfile | null;
@@ -204,10 +293,16 @@ export async function submitQuestionnaire(answers: SessionAnswers): Promise<stri
       remaining_months: debt.remaining_months,
       ongoing: debt.ongoing,
     })),
-    job_city_stability: answers.job_city_stability,
+    location: answers.location.trim() || null,
+    gross_monthly_income: answers.gross_monthly_income,
+    first_time_buyer: answers.first_time_buyer,
+    property_type: answers.property_type,
+    monthly_levy: answers.monthly_levy ?? 0,
+    monthly_rates: answers.monthly_rates,
+    employment_type: answers.employment_type,
     time_horizon_years: answers.time_horizon_years,
     max_rent_utilities: answers.max_rent_utilities,
-    risk_appetite: answers.risk_appetite,
+    rate_rise_response: answers.rate_rise_response,
   };
   const out = await postJson<{ session_id: string }>("/questionnaire", payload);
   return out.session_id;

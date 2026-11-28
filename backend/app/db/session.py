@@ -39,10 +39,19 @@ class SessionRow(Base):
     current_housing_cost = Column(Numeric(12, 2), nullable=False, default=0)
     living_arrangement = Column(String(30), nullable=False)
     location = Column(String(120), nullable=True)
-    job_city_stability = Column(Boolean, nullable=False)
+    # Replaced by employment_type and rate_rise_response; kept so older sessions still load
+    job_city_stability = Column(Boolean, nullable=True)
     time_horizon = Column(Numeric(4, 1), nullable=False)
     max_rent_utilities = Column(Numeric(12, 2), nullable=False)
-    risk_appetite = Column(SmallInteger, nullable=False)
+    risk_appetite = Column(SmallInteger, nullable=True)
+    employment_type = Column(String(20), nullable=True)
+    rate_rise_response = Column(String(20), nullable=True)
+    # Finance model answers; nullable so sessions from before them still load
+    gross_income = Column(Numeric(12, 2), nullable=True)
+    first_time_buyer = Column(Boolean, nullable=True)
+    property_type = Column(String(20), nullable=True)
+    monthly_levy = Column(Numeric(12, 2), nullable=False, default=0)
+    monthly_rates = Column(Numeric(12, 2), nullable=True)
     # Statement header period
     statement_period_start = Column(Date, nullable=True)
     statement_period_end = Column(Date, nullable=True)

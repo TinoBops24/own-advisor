@@ -65,10 +65,10 @@ const STEPS = [
 ];
 
 const FACTOR_NOTES: Record<string, string> = {
-  disposable_income: "What's left each month after a bond, upkeep, living costs and debt.",
+  disposable_income: "What's left each month after the bond, levy, rates, upkeep, living costs and debt.",
   time_horizon: "How long you plan to stay. Buying costs take years to recover.",
-  job_city_stability: "Whether your work and location are likely to stay put.",
-  risk_appetite: "How comfortable you are with a large, long-term commitment.",
+  employment: "Permanent, contract or self-employed. Banks look at this when approving a bond.",
+  rate_rise_comfort: "How you'd handle your repayment going up if interest rates rose.",
 };
 
 const DATA_POINTS = [

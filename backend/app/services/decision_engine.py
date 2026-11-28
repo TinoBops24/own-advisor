@@ -3,18 +3,36 @@
 
 import logging
 
-from app.config import BUY_THRESHOLD, RENT_THRESHOLD, WEIGHTS, settings
+from app.config import (
+    BANK_REPAYMENT_LIMIT,
+    BANK_SERVICE_FEE,
+    BUY_THRESHOLD,
+    EMPLOYMENT_SCORES,
+    FIRST_HOME_FINANCE_INCOME_LIMIT,
+    MAINTENANCE_SHARE,
+    RATE_RISE_SCORES,
+    RATE_STRESS_POINTS,
+    RATES_FALLBACK_SHARE,
+    RENT_THRESHOLD,
+    WEIGHTS,
+    settings,
+)
 from app.models.questionnaire import QuestionnaireCreate
 from app.models.scoring import (
+    BondAffordability,
     BondFigures,
     DebtTenureClass,
     FactorScores,
     IncomeCheck,
+    OwnershipCosts,
+    RateStress,
     RecommendationStrength,
     ScoringResult,
     Verdict,
+    WealthProjection,
 )
 from app.models.transaction import StatementProfile
+from app.services import finance
 
 logger = logging.getLogger(__name__)
 
@@ -75,11 +93,9 @@ def _clamp_score(value: float) -> float:
 
 
 def _time_horizon_score(years: float) -> float:
-    if years < 3:
-        return 0.0
-    if years < 6:
-        return 50.0
-    return 100.0
+    # Rises smoothly from 0 at one year to 100 at six, so a month either side of a
+    # boundary no longer swings the score
+    return _clamp_score((years - 1) * 20)
 
 
 def _recommendation_strength(composite: float) -> RecommendationStrength:
@@ -151,9 +167,19 @@ def compute_score(
     statement_monthly_debt: float | None = None,
     statement_profile: StatementProfile | None = None,
 ) -> ScoringResult:
-    deposit = min(questionnaire.liquid_savings, questionnaire.purchase_price)
-    payment = monthly_bond_payment(questionnaire.purchase_price, deposit)
-    maintenance = questionnaire.purchase_price * 0.01 / 12
+    price = questionnaire.purchase_price
+    savings = questionnaire.liquid_savings
+    # Once-off costs come first; only what is left becomes the deposit
+    upfront = finance.upfront_costs(price, savings)
+    cash_shortfall = max(upfront.total - savings, 0.0)
+    deposit = min(max(savings - upfront.total, 0.0), price)
+    annual_rate = settings.prime_rate + settings.bond_margin
+    payment = monthly_bond_payment(price, deposit)
+    maintenance = price * MAINTENANCE_SHARE / 12
+    rates_estimated = questionnaire.monthly_rates is None
+    rates = price * RATES_FALLBACK_SHARE / 12 if rates_estimated else questionnaire.monthly_rates
+    owner_costs = questionnaire.monthly_levy + rates + maintenance
+    bank_fee = BANK_SERVICE_FEE if price > deposit else 0.0
     declared_debt = sum(debt.monthly_repayment for debt in questionnaire.debts)
     # Invented rule
     # Use the higher debt figure
@@ -178,17 +204,38 @@ def compute_score(
         - effective_living
         - monthly_debt
     )
-    buy_money_left = base_cash - payment - maintenance
+    buy_money_left = base_cash - payment - bank_fee - owner_costs
     rent_money_left = base_cash - questionnaire.max_rent_utilities
     weighted_tenure, tenure_class, has_ongoing = _debt_tenure(questionnaire)
+
+    gross = questionnaire.gross_monthly_income
+    stress_payment = monthly_bond_payment(price, deposit, annual_rate + RATE_STRESS_POINTS)
+    # Unknown until both answers are in, except that repeat buyers never qualify
+    if questionnaire.first_time_buyer is False:
+        first_home_finance = False
+    elif questionnaire.first_time_buyer and gross is not None:
+        first_home_finance = gross <= FIRST_HOME_FINANCE_INCOME_LIMIT
+    else:
+        first_home_finance = None
+    buy_series, rent_series, break_even = finance.wealth_projection(
+        price,
+        price - deposit,
+        annual_rate,
+        payment,
+        # ponytail: the bank fee rides with owner costs, so it grows yearly and outlives the bond; a few rand a month either way
+        owner_costs + bank_fee,
+        questionnaire.max_rent_utilities,
+        savings,
+    )
+    pays_off = break_even is not None and break_even <= questionnaire.time_horizon_years
 
     factors = FactorScores(
         disposable_income=_clamp_score(
             buy_money_left / questionnaire.net_monthly_income * 100
         ),
         time_horizon=_time_horizon_score(questionnaire.time_horizon_years),
-        job_city_stability=100.0 if questionnaire.job_city_stability else 0.0,
-        risk_appetite=(questionnaire.risk_appetite - 1) / 4 * 100,
+        employment=EMPLOYMENT_SCORES[questionnaire.employment_type.value],
+        rate_rise_comfort=RATE_RISE_SCORES[questionnaire.rate_rise_response.value],
     )
     composite = round(
         sum(weight * getattr(factors, name) for name, weight in WEIGHTS.items()), 1
@@ -206,20 +253,27 @@ def compute_score(
     if buy_money_left < 0 and rent_money_left < 0:
         verdict = Verdict.marginal
         strength = RecommendationStrength.low
+    elif cash_shortfall > 0:
+        # Savings do not cover the once-off costs, so buying is not possible yet
+        verdict = Verdict.rent
+        strength = RecommendationStrength.high
     elif buy_money_left < 0 <= rent_money_left:
         verdict = Verdict.rent
         strength = RecommendationStrength.high
-    elif composite > BUY_THRESHOLD and (weak_affordability or material_rent_advantage):
-        affordability_gated = True
-        if weak_affordability and material_rent_advantage:
+    elif composite > BUY_THRESHOLD:
+        # A buy needs affordability and enough time to recover the upfront costs;
+        # one objection makes it marginal, two make it rent
+        objections = sum([weak_affordability, material_rent_advantage, not pays_off])
+        affordability_gated = weak_affordability or material_rent_advantage
+        if objections == 0:
+            verdict = Verdict.buy
+            strength = _recommendation_strength(composite)
+        elif objections >= 2:
             verdict = Verdict.rent
             strength = RecommendationStrength.moderate_high
         else:
             verdict = Verdict.marginal
             strength = RecommendationStrength.low
-    elif composite > BUY_THRESHOLD:
-        verdict = Verdict.buy
-        strength = _recommendation_strength(composite)
     elif composite < RENT_THRESHOLD:
         verdict = Verdict.rent
         strength = _recommendation_strength(composite)
@@ -233,9 +287,9 @@ def compute_score(
         strength = _recommendation_strength(composite)
 
     bond = BondFigures(
-        principal=round(questionnaire.purchase_price - deposit, 2),
+        principal=round(price - deposit, 2),
         deposit=round(deposit, 2),
-        annual_rate=settings.prime_rate + settings.bond_margin,
+        annual_rate=annual_rate,
         term_years=settings.bond_term_years,
         monthly_payment=round(payment, 2),
     )
@@ -294,4 +348,30 @@ def compute_score(
         statement_debt_discrepancy=(
             declared_debt == 0 and (statement_monthly_debt or 0.0) >= MATERIAL_DEBT_AMOUNT
         ),
+        upfront_costs=upfront,
+        cash_shortfall=round(cash_shortfall, 2),
+        ownership_costs=OwnershipCosts(
+            bond_repayment=round(payment, 2),
+            bank_service_fee=bank_fee,
+            levy=round(questionnaire.monthly_levy, 2),
+            rates=round(rates, 2),
+            rates_estimated=rates_estimated,
+            maintenance=round(maintenance, 2),
+            total=round(payment + bank_fee + owner_costs, 2),
+        ),
+        bond_affordability=BondAffordability(
+            share_of_gross=round(payment / gross, 4) if gross else None,
+            limit_share=BANK_REPAYMENT_LIMIT,
+            likely_approval=payment <= BANK_REPAYMENT_LIMIT * gross if gross else None,
+        ),
+        rate_stress=RateStress(
+            annual_rate=annual_rate + RATE_STRESS_POINTS,
+            monthly_payment=round(stress_payment, 2),
+            increase=round(stress_payment - payment, 2),
+        ),
+        first_home_finance_eligible=first_home_finance,
+        projection=WealthProjection(
+            buy=buy_series, rent=rent_series, break_even_year=break_even
+        ),
+        pays_off_within_stay=pays_off,
     )

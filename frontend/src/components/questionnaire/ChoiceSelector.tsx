@@ -1,22 +1,20 @@
 "use client";
 
-// Five-option radio list
+// Single-choice radio list for questions with named options
 
-interface RiskOption {
-  value: 1 | 2 | 3 | 4 | 5;
-  title: string;
-  description: string;
+import { ChoiceOption } from "@/lib/questions";
+
+interface ChoiceSelectorProps {
+  name: string;
+  label: string;
+  options: ChoiceOption[];
+  value: string | null;
+  onChange: (value: string) => void;
 }
 
-interface RiskSelectorProps {
-  options: RiskOption[];
-  value: number | null;
-  onChange: (value: number) => void;
-}
-
-export default function RiskSelector({ options, value, onChange }: RiskSelectorProps) {
+export default function ChoiceSelector({ name, label, options, value, onChange }: ChoiceSelectorProps) {
   return (
-    <div role="radiogroup" aria-label="Financial risk appetite" className="flex flex-col gap-3">
+    <div role="radiogroup" aria-label={label} className="flex flex-col gap-3">
       {options.map((option) => {
         const selected = value === option.value;
         return (
@@ -28,16 +26,15 @@ export default function RiskSelector({ options, value, onChange }: RiskSelectorP
                 : "border-outline-variant bg-surface hover:bg-surface-container-low"
             }`}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-surface-container-high font-mono text-sm text-on-surface-variant">
-              {option.value}
-            </span>
             <span className="flex-1">
               <span className="block font-semibold text-on-surface">{option.title}</span>
-              <span className="block text-sm text-on-surface-variant">{option.description}</span>
+              {option.description && (
+                <span className="block text-sm text-on-surface-variant">{option.description}</span>
+              )}
             </span>
             <input
               type="radio"
-              name="risk-appetite"
+              name={name}
               checked={selected}
               onChange={() => onChange(option.value)}
               className="h-5 w-5 accent-[#2ED9A3]"

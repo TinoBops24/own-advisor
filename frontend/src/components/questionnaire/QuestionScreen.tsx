@@ -1,4 +1,4 @@
-// Shared shell for all ten question screens
+// Shared shell for every question screen
 
 import QuestionnaireNav from "./QuestionnaireNav";
 import WhyWeAskNote from "./WhyWeAskNote";

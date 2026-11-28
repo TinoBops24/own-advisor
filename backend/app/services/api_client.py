@@ -11,7 +11,7 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.config import settings
-from app.models.questionnaire import QuestionnaireCreate
+from app.models.questionnaire import EmploymentType, QuestionnaireCreate, RateRiseResponse
 from app.models.scoring import ExplanationContent, IncomeCheck, ScoringResult, Verdict
 from app.models.transaction import Category, StatementProfile
 
@@ -56,7 +56,7 @@ Rules:
 - summary: at most 60 words; state what the result means once.
 - key_reasons: three or four items; at most 35 words each; lead with the monthly buying-versus-renting comparison.
 - Include at least one observation an experienced advisor would raise beyond restating the result, chosen only where this client's data supports it. Examples of the kind of thinking expected:
-  * A deposit that consumes all or nearly all savings leaves no emergency fund for the first year of ownership.
+  * When the once-off buying costs take most of the savings, the deposit is small and the bond, and its repayment, larger.
   * Once-off transfer, bond registration and moving costs are hard to recover over a short planned stay.
   * A bond repayment this large relative to income is exposed to interest-rate increases; renting carries no such exposure but no equity either.
   * Debt that is nearly paid off will free up cash shortly, which can change this comparison within a year or two.
@@ -78,17 +78,24 @@ Calculated result:
 - Monthly cash-flow advantage: {advantage}
 - Estimated bond repayment: {payment} at {rate:g}% over {term} years
 - Estimated maintenance allowance: {maintenance}
+- Monthly levy: {levy}
+- Municipal rates: {rates}
 - Purchase price: {price}
-- Deposit: {deposit}
-- Savings left after paying the deposit: {savings_after_deposit}
+- Once-off buying costs, paid from savings before the deposit: {upfront} (transfer duty {duty}; attorney fees follow the Law Society guideline and attorneys may charge differently)
+- Savings still short of those once-off costs: {shortfall}
+- Deposit left after the once-off costs: {deposit}
+- Repayment if prime rose by two percentage points: {stress_payment}
+- Bond repayment as a share of gross household income: {gross_share}
+- First Home Finance subsidy: {first_home_finance}
+- Buying pulls ahead of renting over time: {break_even}
 - Monthly debt used: {debt}
 - Remaining debt runway: {debt_runway}
 - Monthly living costs used: {living}
 - Net monthly income: {income}
-- Rent budget entered: {rent_target}
+- Rent for a similar home in the same area: {rent_target}
 - Planned stay: {years:g} years
-- Expects stable work and location: {stable}
-- Comfort with financial uncertainty: {risk} out of 5
+- Employment: {employment}
+- If the repayment rose by R1 000, the client said they would: {rate_rise}
 - Affordability rather than the blended score determined the result: {gated}
 
 Bank statement:
@@ -207,20 +214,74 @@ def _cash_position(value: float) -> str:
     return f"{_rand(value)} left"
 
 
+FIRST_HOME_FINANCE_TEXT = {True: "likely eligible", False: "not eligible", None: "not checked"}
+EMPLOYMENT_TEXT = {
+    EmploymentType.permanent: "permanent",
+    EmploymentType.contract: "contract",
+    EmploymentType.self_employed: "self-employed",
+}
+RATE_RISE_TEXT = {
+    RateRiseResponse.cover: "cover it without changing much",
+    RateRiseResponse.cut_back: "cut back on other spending",
+    RateRiseResponse.struggle: "struggle to pay it",
+}
+# The rate-rise question names this amount, so the explanation may repeat it
+RATE_RISE_QUESTION_AMOUNT = 1_000
+
+
+def _finance_facts(result: ScoringResult) -> dict[str, str]:
+    # Finance-model lines for the prompt
+    affordability = result.bond_affordability
+    share = (
+        f"{affordability.share_of_gross:.0%} (banks usually allow about {affordability.limit_share:.0%})"
+        if affordability.share_of_gross is not None
+        else "gross income not given"
+    )
+    break_even = result.projection.break_even_year
+    return {
+        "levy": _rand(result.ownership_costs.levy),
+        "rates": _rand(result.ownership_costs.rates)
+        + (" (estimated from the price; not given)" if result.ownership_costs.rates_estimated else ""),
+        "upfront": _rand(result.upfront_costs.total),
+        "duty": _rand(result.upfront_costs.transfer_duty),
+        "shortfall": _rand(result.cash_shortfall) if result.cash_shortfall else "none",
+        "stress_payment": _rand(result.rate_stress.monthly_payment),
+        "gross_share": share,
+        "first_home_finance": FIRST_HOME_FINANCE_TEXT[result.first_home_finance_eligible],
+        "break_even": f"in year {break_even}" if break_even else "not within thirty years",
+    }
+
+
+def _finance_amounts(result: ScoringResult) -> list[float]:
+    # Rand amounts from the finance model that the explanation may quote
+    return [
+        result.ownership_costs.levy,
+        result.ownership_costs.rates,
+        result.ownership_costs.total,
+        result.upfront_costs.total,
+        result.upfront_costs.transfer_duty,
+        result.cash_shortfall,
+        result.rate_stress.monthly_payment,
+        result.rate_stress.increase,
+        RATE_RISE_QUESTION_AMOUNT,
+    ]
+
+
+def _payback_reason(result: ScoringResult, years: float) -> str:
+    break_even = result.projection.break_even_year if result.projection else None
+    if break_even is None:
+        return "At these figures, buying does not pull ahead of renting within thirty years."
+    if break_even <= years:
+        return f"Buying pulls ahead of renting in year {break_even}, within the {years:g} years you plan to stay."
+    return f"Buying only pulls ahead of renting in year {break_even}, after the {years:g} years you plan to stay."
+
+
 def _explanation_title(verdict: Verdict) -> str:
     if verdict is Verdict.buy:
         return "Why buying fits your numbers"
     if verdict is Verdict.rent:
         return "Why renting fits your numbers"
     return "Why this is a close call"
-
-
-def _time_horizon_reason(years: float) -> str:
-    if years < 3:
-        return "You plan to stay for less than three years, leaving less time to recover the upfront costs of buying."
-    if years < 6:
-        return "Your planned stay of three to six years does not strongly favour buying or renting."
-    return "You plan to stay for at least six years, giving you more time to spread the upfront costs of buying."
 
 
 # Below this income share, renting still wins but the buffer is thin
@@ -240,6 +301,12 @@ def build_fallback_explanation(
     if result.buy_money_left < 0 and result.rent_money_left < 0:
         summary = "Neither option currently fits within the monthly budget you entered."
         next_step = "Check a lower purchase price and rent amount before comparing the two options again."
+    elif result.cash_shortfall > 0:
+        summary = "Your savings don't yet cover the once-off costs of buying, so renting is the realistic option for now."
+        next_step = (
+            f"Buying this home needs about {_rand(result.upfront_costs.total)} in transfer and bond costs before any deposit, "
+            f"so you would need {_rand(result.cash_shortfall)} more saved."
+        )
     elif result.verdict is Verdict.rent:
         summary = (
             "Monthly affordability outweighs the longer-term factors that support buying."
@@ -256,7 +323,11 @@ def build_fallback_explanation(
         )
     elif result.verdict is Verdict.buy:
         summary = "The estimated cost of buying fits your budget and the longer-term plans you entered."
-        next_step = "Check rates, levies and insurance before treating the estimated monthly amount as complete."
+        next_step = (
+            "Ask the conveyancing attorney for a quote and check the municipal rates for this home before relying on the totals."
+            if result.ownership_costs.rates_estimated
+            else "Ask the conveyancing attorney for a quote, as fees can differ from the Law Society guideline used here."
+        )
     else:
         summary = "The figures do not support a firm choice between buying and renting."
         next_step = "Compare a lower purchase price and rent target to create a clearer monthly buffer."
@@ -284,13 +355,13 @@ def build_fallback_explanation(
             f"More money came into this account each month ({_maybe_rand(result.observed_income)}) than the {_rand(result.declared_income)} you entered, which usually means transfers, refunds or incoming EFTs rather than extra earnings. Your declared income was used."
         )
     else:
-        reasons.append(_time_horizon_reason(questionnaire.time_horizon_years))
+        reasons.append(_payback_reason(result, questionnaire.time_horizon_years))
 
     if len(reasons) < 3:
         reasons.append(
-            "Stable work and location support a longer-term purchase."
-            if questionnaire.job_city_stability
-            else "Uncertainty about work or location makes a long-term purchase harder to commit to."
+            "Permanent employment is what banks look for when approving a bond."
+            if questionnaire.employment_type is EmploymentType.permanent
+            else "Banks look harder at contract and self-employed income, which can make a bond harder to get."
         )
 
     return ExplanationContent(
@@ -422,7 +493,7 @@ class LLMClient:
             if difference >= 0
             else f"renting leaves {_rand(difference)} more each month"
         )
-        savings_after_deposit = max(questionnaire.liquid_savings - result.bond.deposit, 0.0)
+        facts = _finance_facts(result)
         if result.weighted_debt_tenure_months is None:
             debt_runway = (
                 "ongoing debt with no fixed end" if result.has_ongoing_debt else "no debt"
@@ -445,15 +516,15 @@ class LLMClient:
             maintenance=_rand(result.maintenance_provision),
             price=_rand(result.bond.deposit + result.bond.principal),
             deposit=_rand(result.bond.deposit),
-            savings_after_deposit=_rand(savings_after_deposit),
+            **facts,
             debt_runway=debt_runway,
             debt=_rand(result.total_monthly_debt),
             living=_rand(result.effective_living_expenses),
             income=_rand(questionnaire.net_monthly_income),
             rent_target=_rand(result.target_rent),
             years=questionnaire.time_horizon_years,
-            stable="yes" if questionnaire.job_city_stability else "no",
-            risk=questionnaire.risk_appetite,
+            employment=EMPLOYMENT_TEXT[questionnaire.employment_type],
+            rate_rise=RATE_RISE_TEXT[questionnaire.rate_rise_response],
             gated="yes" if result.affordability_gated else "no",
             statement_block=_statement_block(result, profile),
         )
@@ -485,7 +556,7 @@ class LLMClient:
             _rand(result.unexplained_outflow),
             _rand(questionnaire.net_monthly_income),
             _rand(result.target_rent),
-            _rand(savings_after_deposit),
+            *(_rand(amount) for amount in _finance_amounts(result)),
             *(_rand(amount) for amount in statement_amounts if amount is not None),
         }
         # The model formats thousands its own way, so compare digits only
