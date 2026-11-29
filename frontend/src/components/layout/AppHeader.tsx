@@ -23,7 +23,7 @@ export default function AppHeader({
 
   return (
     <header className="border-b border-[#F5F5F7] bg-surface">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 md:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
         <Link href="/" className="flex items-center gap-2.5">
           <Image
             src="/logo.svg"
@@ -33,7 +33,7 @@ export default function AppHeader({
             priority
             className="h-9 w-9 shrink-0"
           />
-          <span className="text-headline-md text-on-surface">Buy or Rent Advisor</span>
+          <span className="whitespace-nowrap text-lg font-semibold text-on-surface sm:text-headline-md">Buy or Rent Advisor</span>
         </Link>
         {showProgress ? (
           <StepProgressBar

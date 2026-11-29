@@ -1,15 +1,17 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { MessageCircle, Sparkles } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button as AxButton } from "@astryxdesign/core/Button";
 import AppHeader from "@/components/layout/AppHeader";
 import BreakEvenChart from "@/components/results/BreakEvenChart";
 import FactorStatBar from "@/components/results/FactorStatBar";
 import MetricStrip, { Metric, MetricList } from "@/components/results/MetricStrip";
 import RecommendationHero from "@/components/results/RecommendationHero";
 import ResultChecks from "@/components/results/ResultChecks";
+import ResultsChat, { STARTERS } from "@/components/results/ResultsChat";
 import StatementInsights from "@/components/results/StatementInsights";
-import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Disclosure from "@/components/ui/Disclosure";
@@ -79,7 +81,29 @@ function paybackSentence(scoring: ScoringResult, plan: number): string {
   return `Buying only pulls ahead in year ${year}, after the ${plan} years you plan to stay. If you moved before then, renting would have left you better off.`;
 }
 
-function Breakdown({ scoring, answers }: { scoring: ScoringResult; answers: QuestionnaireAnswers }) {
+// Opens the chat with a question about one section; the tooltip shows the question it will send
+function AskButton({ question, onAsk }: { question: string; onAsk: (question: string) => void }) {
+  return (
+    <AxButton
+      label="Ask"
+      size="sm"
+      variant="ghost"
+      tooltip={question}
+      icon={<MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+      onClick={() => onAsk(question)}
+    />
+  );
+}
+
+function Breakdown({
+  scoring,
+  answers,
+  onAsk,
+}: {
+  scoring: ScoringResult;
+  answers: QuestionnaireAnswers;
+  onAsk: (question: string) => void;
+}) {
   const up = scoring.upfront_costs;
   const own = scoring.ownership_costs;
 
@@ -117,15 +141,20 @@ function Breakdown({ scoring, answers }: { scoring: ScoringResult; answers: Ques
 
   return (
     <div className="grid items-start gap-6 md:grid-cols-2">
-      <MetricStrip
-        title="Cash you need on day one"
-        desc="Buying has once-off costs on top of the deposit. They come out of your savings first."
-        items={dayOne}
-      />
+      <div data-sec="dayone">
+        <MetricStrip
+          title="Cash you need on day one"
+          desc="Buying has once-off costs on top of the deposit. They come out of your savings first."
+          items={dayOne}
+          action={<AskButton question={STARTERS[1]} onAsk={onAsk} />}
+        />
+      </div>
+      <div data-sec="monthly">
       <MetricStrip
         title="What it costs each month"
         desc="Housing costs only. Your living costs and debt are the same either way."
         items={buying}
+        action={<AskButton question="Why are the monthly costs what they are?" onAsk={onAsk} />}
       >
         <div className="mt-4">
           <MetricList items={renting} />
@@ -137,6 +166,7 @@ function Breakdown({ scoring, answers }: { scoring: ScoringResult; answers: Ques
           <strong className="text-on-surface">{randFormat(scoring.rent_money_left)}</strong> if you rent.
         </p>
       </MetricStrip>
+      </div>
     </div>
   );
 }
@@ -149,6 +179,17 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
   const [explanation, setExplanation] = useState<ExplanationContent | null>(state.explanation);
   // Seed from context so an explanation carried over from processing keeps its AI label
   const [aiGenerated, setAiGenerated] = useState(state.explanationGenerated);
+  // Results chat: open beside the results on wide screens, folded away on phones
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatRequest, setChatRequest] = useState<{ id: number; text: string } | null>(null);
+  const askAbout = (text: string) => {
+    setChatOpen(true);
+    setChatRequest((last) => ({ id: (last?.id ?? 0) + 1, text }));
+  };
+
+  useEffect(() => {
+    setChatOpen(window.matchMedia("(min-width: 64rem)").matches);
+  }, []);
 
   useEffect(() => {
     getResults(sessionId)
@@ -238,155 +279,204 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
     <>
       <AppHeader
         action={
-          <Link
-            href="/assessment/1"
-            onClick={() => dispatch({ type: "RESET" })}
-            className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:opacity-90"
-          >
-            Retake assessment
-          </Link>
+          <>
+            {/* Shorter label on phones, where the full one doesn't fit beside the name */}
+            <span className="sm:hidden">
+              <AxButton label="Retake" variant="secondary" href="/assessment/1" as={Link} onClick={() => dispatch({ type: "RESET" })} />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <AxButton
+                label="Retake assessment"
+                variant="secondary"
+                href="/assessment/1"
+                as={Link}
+                onClick={() => dispatch({ type: "RESET" })}
+              />
+            </span>
+          </>
         }
       />
-      <main className="min-h-[calc(100vh-4rem)] bg-surface-dim px-5 py-10">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6">
-          <RecommendationHero scoring={scoring} />
-          <ResultChecks scoring={scoring} answers={answers} />
-
-          {neitherFits && (
-            <Alert variant="warning" title="Neither option fits comfortably">
-              On these numbers both buying and renting leave you short each month. The result shows the less strained
-              option, but the priority is closing the monthly gap before committing to either.
-            </Alert>
-          )}
-          {heldBack.length > 0 && (
-            <Alert variant="warning" title="Why this isn't a Buy">
-              Most of your answers point towards buying, but the money doesn&apos;t back it up yet:
-              <ul className="mt-2 list-disc space-y-1 pl-5">
-                {heldBack.map((reason) => (
-                  <li key={reason}>{reason}</li>
-                ))}
-              </ul>
-            </Alert>
-          )}
-          {scoring.statement_debt_discrepancy && (
-            <Alert variant="warning" title="Your statement shows debt you didn't mention">
-              Debit orders that look like debt repayments
-              {scoring.statement_monthly_debt ? ` of about ${randFormat(scoring.statement_monthly_debt)} a month` : ""}{" "}
-              appear on your statement, but no debt was entered in the questions. We used the statement figure.
-            </Alert>
-          )}
-
-          <Card
-            title={explanation?.title ?? "What this means"}
-            desc={
-              aiGenerated ? (
-                <span className="inline-flex items-center gap-1.5 font-medium text-on-primary-container">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  Written by AI from the numbers below. AI doesn&apos;t change the result.
-                </span>
-              ) : (
-                <span className="text-on-surface-variant">Based on your figures. The AI explanation wasn&apos;t available.</span>
-              )
-            }
-          >
-            {explanation ? (
-              <div className="max-w-prose space-y-4">
-                <p className="leading-7 text-on-surface">{explanation.summary}</p>
-                {explanation.key_reasons.length > 0 && (
-                  <ul className="space-y-2">
-                    {explanation.key_reasons.map((reason) => (
-                      <li key={reason} className="flex gap-2 leading-7 text-on-surface">
-                        <span aria-hidden className="text-on-surface-variant">
-                          •
-                        </span>
-                        <span>{reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {explanation.next_step && (
-                  <p className="border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-                    {explanation.next_step}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="leading-7 text-on-surface-variant">Loading the explanation…</p>
-            )}
-          </Card>
-
-          <Breakdown scoring={scoring} answers={answers} />
-
-          <Card
-            title="When does buying pay off?"
-            desc="Buying has big costs up front, so it can take years to come out ahead of renting."
-          >
-            <p className="max-w-prose text-lg font-semibold leading-7 text-on-surface">{paybackSentence(scoring, plan)}</p>
-            <p className="mt-2 max-w-prose text-sm leading-6 text-on-surface-variant">
-              The green line is what you&apos;d own if you bought: the home&apos;s value after selling costs, minus what
-              you still owe. The orange line is what you&apos;d have if you rented and invested the money you&apos;d
-              otherwise spend on buying.
-              <InfoTipInline />
-            </p>
-            <div className="mt-5">
-              <BreakEvenChart
-                buy={scoring.projection.buy}
-                rent={scoring.projection.rent}
-                plan={plan}
-                breakEven={scoring.projection.break_even_year}
-              />
+      <main className="min-h-[calc(100vh-4rem)] bg-forest-canvas px-4 py-8 md:px-6 md:py-10">
+        <div className="mx-auto flex max-w-[1400px] items-start gap-6">
+          <div className="mx-auto flex min-w-0 max-w-[960px] flex-1 flex-col gap-6 pb-24 lg:pb-0">
+            <div data-sec="verdict">
+              <RecommendationHero scoring={scoring} />
             </div>
-            <p className="mt-4 max-w-prose text-xs leading-5 text-on-surface-variant">
-              These are assumptions, not predictions: home prices rise {pct(scoring.projection.house_price_growth)} a
-              year, rents {pct(scoring.projection.rent_growth)}, and invested savings earn{" "}
-              {pct(scoring.projection.investment_return)}. Selling costs are{" "}
-              {pct(scoring.projection.selling_costs_share)} of the price.{" "}
-              <Link href="/methodology" className="font-semibold text-on-primary-container underline">
-                How we work this out
-              </Link>
-            </p>
-          </Card>
+            <div data-sec="checks">
+              <ResultChecks scoring={scoring} answers={answers} />
+            </div>
 
-          <div className="grid items-start gap-6 md:grid-cols-2">
-            <Card title="If interest rates go up" desc="Home-loan rates change over the years.">
-              <p className="max-w-prose leading-7 text-on-surface">
-                If the prime rate rose by 2 percentage points, to {rateFormat(stress.annual_rate)}, your repayment would go
-                from {randFormat(scoring.bond.monthly_payment)} to{" "}
-                <strong>{randFormat(stress.monthly_payment)}</strong>: {randFormat(stress.increase)} more a month.
-              </p>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
-                What is the prime rate?
-                <InfoTip label="What is the prime rate?" tip={TIPS.prime} />
-              </p>
+            {neitherFits && (
+              <Banner
+                status="warning"
+                collapsible={false}
+                title="Neither option fits comfortably"
+                description="On these numbers both buying and renting leave you short each month. The result shows the less strained option, but the priority is closing the monthly gap before committing to either."
+              />
+            )}
+            {heldBack.length > 0 && (
+              <Banner
+                status="warning"
+                collapsible={false}
+                title="Why this isn't a Buy"
+                description={
+                  <>
+                    Most of your answers point towards buying, but the money doesn&apos;t back it up yet:
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {heldBack.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                  </>
+                }
+              />
+            )}
+            {scoring.statement_debt_discrepancy && (
+              <Banner
+                status="warning"
+                collapsible={false}
+                title="Your statement shows debt you didn't mention"
+                description={`Debit orders that look like debt repayments${
+                  scoring.statement_monthly_debt ? ` of about ${randFormat(scoring.statement_monthly_debt)} a month` : ""
+                } appear on your statement, but no debt was entered in the questions. We used the statement figure.`}
+              />
+            )}
+
+            <Card
+              title={explanation?.title ?? "What this means"}
+              desc={
+                aiGenerated ? (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-forest-700">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Written by AI from the numbers below. AI doesn&apos;t change the result.
+                  </span>
+                ) : (
+                  <span className="text-on-surface-variant">Based on your figures. The AI explanation wasn&apos;t available.</span>
+                )
+              }
+              action={<AskButton question={STARTERS[0]} onAsk={askAbout} />}
+            >
+              {explanation ? (
+                <div className="max-w-prose space-y-4">
+                  <p className="leading-7 text-on-surface">{explanation.summary}</p>
+                  {explanation.key_reasons.length > 0 && (
+                    <ul className="space-y-2">
+                      {explanation.key_reasons.map((reason) => (
+                        <li key={reason} className="flex gap-2 leading-7 text-on-surface">
+                          <span aria-hidden className="text-on-surface-variant">
+                            •
+                          </span>
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {explanation.next_step && (
+                    <p className="border-t border-forest-line pt-4 text-sm leading-6 text-on-surface-variant">
+                      {explanation.next_step}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="leading-7 text-on-surface-variant">Loading the explanation…</p>
+              )}
             </Card>
-            <MetricStrip title="Your home loan" items={loan} />
+
+            <Breakdown scoring={scoring} answers={answers} onAsk={askAbout} />
+
+            <div data-sec="payoff">
+              <Card
+                title="When does buying pay off?"
+                desc="Buying has big costs up front, so it can take years to come out ahead of renting."
+                action={<AskButton question="When does buying start to pay off, and why?" onAsk={askAbout} />}
+              >
+                <p className="max-w-prose text-lg font-semibold leading-7 text-on-surface">{paybackSentence(scoring, plan)}</p>
+                <p className="mt-2 max-w-prose text-sm leading-6 text-on-surface-variant">
+                  The green line is what you&apos;d own if you bought: the home&apos;s value after selling costs, minus what
+                  you still owe. The orange line is what you&apos;d have if you rented and invested the money you&apos;d
+                  otherwise spend on buying.
+                  <InfoTipInline />
+                </p>
+                <div className="mt-5">
+                  <BreakEvenChart
+                    buy={scoring.projection.buy}
+                    rent={scoring.projection.rent}
+                    plan={plan}
+                    breakEven={scoring.projection.break_even_year}
+                  />
+                </div>
+                <p className="mt-4 max-w-prose text-xs leading-5 text-on-surface-variant">
+                  These are assumptions, not predictions: home prices rise {pct(scoring.projection.house_price_growth)} a
+                  year, rents {pct(scoring.projection.rent_growth)}, and invested savings earn{" "}
+                  {pct(scoring.projection.investment_return)}. Selling costs are{" "}
+                  {pct(scoring.projection.selling_costs_share)} of the price.{" "}
+                  <Link href="/methodology" className="font-semibold text-forest-700 underline">
+                    How we work this out
+                  </Link>
+                </p>
+              </Card>
+            </div>
+
+            <div className="grid items-start gap-6 md:grid-cols-2">
+              <div data-sec="rates">
+                <Card
+                  title="If interest rates go up"
+                  desc="Home-loan rates change over the years."
+                  action={<AskButton question={STARTERS[2]} onAsk={askAbout} />}
+                >
+                  <p className="max-w-prose leading-7 text-on-surface">
+                    If the prime rate rose by 2 percentage points, to {rateFormat(stress.annual_rate)}, your repayment would
+                    go from {randFormat(scoring.bond.monthly_payment)} to{" "}
+                    <strong>{randFormat(stress.monthly_payment)}</strong>: {randFormat(stress.increase)} more a month.
+                  </p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm text-on-surface-variant">
+                    What is the prime rate?
+                    <InfoTip label="What is the prime rate?" tip={TIPS.prime} />
+                  </p>
+                </Card>
+              </div>
+              <div data-sec="loan">
+                <MetricStrip
+                  title="Your home loan"
+                  items={loan}
+                  action={<AskButton question="How is my home loan worked out?" onAsk={askAbout} />}
+                />
+              </div>
+            </div>
+
+            <div data-sec="factors">
+              <Disclosure summary="How we weighed it up" desc="The four things behind your result, each scored out of 100.">
+                <div className="flex flex-col gap-4">
+                  {FACTOR_LABELS.map(([key, label, weight]) => (
+                    <FactorStatBar
+                      key={key}
+                      label={label}
+                      score={scoring.factor_scores[key]}
+                      hint={`Counts for ${weight}% of the overall score`}
+                    />
+                  ))}
+                </div>
+                <div className="mt-5 flex flex-wrap items-start justify-between gap-3 border-t border-forest-line pt-4">
+                  <p className="max-w-prose text-sm leading-6 text-on-surface-variant">
+                    Together they give an overall score of {scoring.composite_score} out of 100. Over 55 leans towards
+                    buying and under 45 towards renting. A buying score still has to pass the money checks above.{" "}
+                    <Link href="/methodology" className="font-semibold text-forest-700 underline">
+                      Read the full method
+                    </Link>
+                  </p>
+                  <AskButton question={STARTERS[3]} onAsk={askAbout} />
+                </div>
+              </Disclosure>
+            </div>
+
+            {data.statement_profile && <StatementInsights profile={data.statement_profile} scoring={scoring} />}
+
+            <Disclosure summary="Other numbers we used">
+              <MetricList items={otherNumbers} />
+            </Disclosure>
           </div>
 
-          <Disclosure summary="How we weighed it up" desc="The four things behind your result, each scored out of 100.">
-            <div className="flex flex-col gap-4">
-              {FACTOR_LABELS.map(([key, label, weight]) => (
-                <FactorStatBar
-                  key={key}
-                  label={label}
-                  score={scoring.factor_scores[key]}
-                  hint={`Counts for ${weight}% of the overall score`}
-                />
-              ))}
-            </div>
-            <p className="mt-5 max-w-prose border-t border-outline-variant/60 pt-4 text-sm leading-6 text-on-surface-variant">
-              Together they give an overall score of {scoring.composite_score} out of 100. Over 55 leans towards buying
-              and under 45 towards renting. A buying score still has to pass the money checks above.{" "}
-              <Link href="/methodology" className="font-semibold text-on-primary-container underline">
-                Read the full method
-              </Link>
-            </p>
-          </Disclosure>
-
-          {data.statement_profile && <StatementInsights profile={data.statement_profile} scoring={scoring} />}
-
-          <Disclosure summary="Other numbers we used">
-            <MetricList items={otherNumbers} />
-          </Disclosure>
+          <ResultsChat sessionId={sessionId} open={chatOpen} onOpenChange={setChatOpen} request={chatRequest} />
         </div>
       </main>
     </>

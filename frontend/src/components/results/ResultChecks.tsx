@@ -104,10 +104,10 @@ export default function ResultChecks({
   return (
     <section
       aria-label="Quick checks"
-      className="grid gap-px overflow-hidden rounded-2xl border border-outline-variant bg-outline-variant/40 shadow-sm md:grid-cols-3"
+      className="grid gap-px overflow-hidden rounded-2xl bg-forest-line shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)] md:grid-cols-3"
     >
       {checks(scoring, answers).map((check) => (
-        <div key={check.title} className="flex gap-3 bg-surface p-5">
+        <div key={check.title} className="flex gap-3 bg-white p-5">
           <StatusIcon status={check.status} />
           <div>
             <p className="flex items-center gap-1.5 text-sm text-on-surface-variant">

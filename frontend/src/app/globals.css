@@ -1,6 +1,12 @@
-@tailwind base;
+/* Astryx (theme CSS comes in through src/astryx-themes.ts). Layer order is in layers.css */
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+
+@layer tw-preflight {
+  @tailwind base; /* layered, so Astryx component styles win over preflight */
+}
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities; /* unlayered, so utility classes keep winning */
 
 body {
   @apply bg-background text-on-surface font-sans antialiased;
@@ -136,103 +142,102 @@ body {
   }
 }
 
-/* Situation cards: lift on hover, motion only when allowed */
-.sit {
-  transition: box-shadow 0.2s ease;
-}
-.sit:hover {
-  box-shadow: 0 14px 32px rgba(11, 38, 32, 0.22);
-}
-.sit .arrow {
-  transition: background-color 0.2s ease;
-}
-.sit:hover .arrow,
-.sit:focus-visible .arrow {
-  background: #ffffff;
+/* The theme colours headings and paragraphs directly; on a dark band they take the band's colour instead */
+.on-dark :where(h1, h2, h3, h4, h5, h6, p) {
+  color: inherit;
 }
 
-/* Illustrations: the resting style IS the final frame, so reduced motion just shows it */
-.k-key {
-  transform-box: fill-box;
-  transform-origin: 24% 50%;
-}
-.k-win {
-  fill: #3fe0ae;
-}
-.b-arc {
-  stroke-dashoffset: 28;
-}
-.o-door {
-  transform-box: fill-box;
-  transform-origin: 0 50%;
-  transform: scaleX(0.3);
+/* ---------- Motion tokens ----------
+   Springs are sampled from a damped spring: damping ratio 0.55 (balance) and 0.7 (snap) */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring-balance: linear(0, 0.009 1.4%, 0.035 2.9%, 0.075 4.3%, 0.126 5.7%, 0.185 7.1%, 0.251 8.6%, 0.609 15.7%, 0.74 18.6%, 0.799 20%, 0.853 21.4%, 0.903 22.9%, 0.947 24.3%, 0.985 25.7%, 1.019 27.1%, 1.047 28.6%, 1.071 30%, 1.09 31.4%, 1.115 34.3%, 1.125 37.1%, 1.125 40%, 1.102 45.7%, 1.018 60%, 0.988 70%, 1);
+  --spring-snap: linear(0, 0.027 2.5%, 0.095 5%, 0.189 7.5%, 0.297 10%, 0.518 15%, 0.62 17.5%, 0.712 20%, 0.791 22.5%, 0.858 25%, 0.913 27.5%, 0.956 30%, 0.989 32.5%, 1.013 35%, 1.029 37.5%, 1.039 40%, 1.046 45%, 1.002 75%, 1);
 }
 
+/* ---------- Balance scale (HeroScale) ----------
+   The resting style is the final frame (tilted to the verdict), so reduced motion shows the answer at once.
+   Pans counter-rotate on the same curve, so they always hang straight */
+.bal-beam { transform-box: view-box; transform-origin: 280px 140px; rotate: var(--tilt); }
+.bal-hang-l { transform-box: view-box; transform-origin: 100px 140px; rotate: calc(var(--tilt) * -1); }
+.bal-hang-r { transform-box: view-box; transform-origin: 460px 140px; rotate: calc(var(--tilt) * -1); }
 @media (prefers-reduced-motion: no-preference) {
-  .sit {
-    transition: box-shadow 0.2s ease, translate 0.2s ease;
-  }
-  .sit:hover {
-    translate: 0 -4px;
-  }
+  .bal-drop-buy { animation: balDrop 0.45s var(--ease-out) 0.2s backwards; }
+  .bal-drop-rent { animation: balDrop 0.45s var(--ease-out) 0.3s backwards; }
+  .bal-beam, .bal-hang-l, .bal-hang-r { animation: balTip 1.4s var(--spring-balance) 0.6s backwards; }
+  .bal-read { animation: riseIn 0.5s var(--ease-out) 1.05s backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bal-replay { display: none; }
+}
+@keyframes balDrop { from { translate: 0 -40px; opacity: 0; } }
+@keyframes balTip { from { rotate: 0deg; } }
+@keyframes riseIn { from { translate: 0 8px; opacity: 0; } }
+
+/* ---------- Situation cards ----------
+   Each card tells a cause-then-effect story; cards overlap in a shrinking stagger (--d).
+   Entrances fill backwards only, so once played the resting style takes over and hover can transition it */
+.sit { translate: 0 0; transition: box-shadow 0.25s var(--ease-out), border-color 0.15s ease; }
+.sit:hover { box-shadow: 0 14px 32px rgba(11, 38, 32, 0.12); }
+.k-key { transform-box: fill-box; transform-origin: 24% 50%; rotate: 0deg; }
+.k-win { fill: #3fe0ae; }
+.k-glow { opacity: 0.28; }
+.b-arc { stroke-dashoffset: 28; }
+.b-home { transform-box: fill-box; transform-origin: 50% 60%; }
+.o-sun { translate: 0 0; }
+.o-door { transform-box: fill-box; transform-origin: 0 50%; scale: 0.3 1; }
+.o-glow { opacity: 0.9; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Renting: the key slides in and turns, then the flat's lights come on */
+  .k-key { animation: keyIn 0.95s var(--ease-out) calc(var(--d, 0s) + 0.1s) backwards paused; }
+  .k-glow { animation: glowOn 0.5s var(--ease-out) calc(var(--d, 0s) + 0.9s) backwards paused; }
+  .k-win-1 { animation: winOn 0.3s var(--ease-out) calc(var(--d, 0s) + 0.9s) backwards paused; }
+  .k-win-2 { animation: winOn 0.3s var(--ease-out) calc(var(--d, 0s) + 1.02s) backwards paused; }
+  /* Paying off a bond: the repayment ring sweeps round, then the house settles */
+  .b-arc { animation: arcFill 1.2s var(--ease-out) calc(var(--d, 0s) + 0.1s) backwards paused; }
+  .b-home { animation: homeSettle 0.6s var(--spring-snap) calc(var(--d, 0s) + 0.95s) backwards paused; }
+  /* Owning: the sun comes up, the windows catch it, the front door opens */
+  .o-sun { animation: sunRise 1s var(--ease-out) var(--d, 0s) backwards paused; }
+  .o-glow { animation: glowOn 0.6s var(--ease-out) calc(var(--d, 0s) + 0.55s) backwards paused; }
+  .o-door { animation: doorOpen 0.7s var(--spring-snap) calc(var(--d, 0s) + 0.75s) backwards paused; }
   /* Held on the first frame until SituationGrid scrolls into view, then plays once */
-  .k-key { animation: keyTurn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both paused; }
-  .k-win { animation: winOn 0.4s ease-out 0.6s both paused; }
-  .b-arc { animation: arcFill 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both paused; }
-  .o-sun { animation: sunRise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both paused; }
-  .o-door { animation: doorOpen 0.7s ease-out 0.5s both paused; }
-  [data-play] :is(.k-key, .k-win, .b-arc, .o-sun, .o-door) {
+  [data-play] :is(.k-key, .k-glow, .k-win-1, .k-win-2, .b-arc, .b-home, .o-sun, .o-glow, .o-door) {
     animation-play-state: running;
   }
-  /* Replay on hover or keyboard focus */
-  .sit:is(:hover, :focus-visible) .k-key { animation-name: keyTurn2; }
-  .sit:is(:hover, :focus-visible) .k-win { animation-name: winOn2; }
-  .sit:is(:hover, :focus-visible) .b-arc { animation-name: arcFill2; }
-  .sit:is(:hover, :focus-visible) .o-sun { animation-name: sunRise2; }
-  .sit:is(:hover, :focus-visible) .o-door { animation-name: doorOpen2; }
 }
-/* Twin keyframes so switching names restarts the animation */
-@keyframes keyTurn { from { transform: rotate(-90deg); opacity: 0; } to { transform: rotate(0deg); opacity: 1; } }
-@keyframes keyTurn2 { from { transform: rotate(-90deg); opacity: 0; } to { transform: rotate(0deg); opacity: 1; } }
-@keyframes winOn { from { fill: #174539; } to { fill: #3fe0ae; } }
-@keyframes winOn2 { from { fill: #174539; } to { fill: #3fe0ae; } }
-@keyframes arcFill { from { stroke-dashoffset: 45; } to { stroke-dashoffset: 28; } }
-@keyframes arcFill2 { from { stroke-dashoffset: 45; } to { stroke-dashoffset: 28; } }
-@keyframes sunRise { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-@keyframes sunRise2 { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-@keyframes doorOpen { from { transform: scaleX(1); } to { transform: scaleX(0.3); } }
-@keyframes doorOpen2 { from { transform: scaleX(1); } to { transform: scaleX(0.3); } }
+/* Hover: interruptible transitions that retarget mid-flight, mouse only */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sit { transition: box-shadow 0.25s var(--ease-out), border-color 0.15s ease, translate 0.25s var(--ease-out); }
+  .sit:hover { translate: 0 -4px; }
+  .k-key { transition: rotate 0.5s var(--spring-snap); }
+  .sit:hover .k-key { rotate: -22deg; }
+  .b-arc { transition: stroke-dashoffset 0.6s var(--ease-out); }
+  .sit:hover .b-arc { stroke-dashoffset: 16; }
+  .o-door { transition: scale 0.5s var(--spring-snap); }
+  .sit:hover .o-door { scale: 0.08 1; }
+  .o-sun { transition: translate 0.6s var(--ease-out); }
+  .sit:hover .o-sun { translate: 0 -6px; }
+}
+@keyframes keyIn {
+  0% { transform: translateX(28px) rotate(-90deg); opacity: 0; }
+  45% {
+    transform: translateX(0) rotate(-90deg);
+    opacity: 1;
+    animation-timing-function: linear(0, 0.027 2.5%, 0.095 5%, 0.189 7.5%, 0.297 10%, 0.518 15%, 0.62 17.5%, 0.712 20%, 0.791 22.5%, 0.858 25%, 0.913 27.5%, 0.956 30%, 0.989 32.5%, 1.013 35%, 1.029 37.5%, 1.039 40%, 1.046 45%, 1.002 75%, 1);
+  }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes winOn { from { fill: #174539; } }
+@keyframes glowOn { from { opacity: 0; } }
+@keyframes arcFill { from { stroke-dashoffset: 100; } }
+@keyframes homeSettle { from { scale: 0.82; opacity: 0.4; } }
+@keyframes sunRise { from { translate: 0 46px; opacity: 0; } }
+@keyframes doorOpen { from { scale: 1 1; } }
 
-/* FAQ: chevron rotates when open, answer height animates where supported */
-.faq summary {
-  cursor: pointer;
-  list-style: none;
-}
-.faq summary::-webkit-details-marker {
-  display: none;
-}
-.faq .chev {
-  rotate: -90deg;
-}
-.faq[open] > summary .chev {
-  rotate: 0deg;
-}
-.faq::details-content {
-  interpolate-size: allow-keywords;
-  overflow: clip;
-  contain: layout;
-}
-.faq:not([open])::details-content {
-  block-size: 0;
-}
+/* ---------- Results chat ----------
+   A section an answer points to gets a short mint ring */
+[data-sec] { scroll-margin-top: 24px; border-radius: 16px; transition: box-shadow 0.35s var(--ease-out); }
+[data-sec].is-cited { box-shadow: 0 0 0 2px #3fe0ae, 0 8px 24px rgba(11, 38, 32, 0.12); }
 @media (prefers-reduced-motion: no-preference) {
-  .faq .chev {
-    transition: rotate 0.2s;
-  }
-  .faq::details-content {
-    transition: block-size, content-visibility, display;
-    transition-duration: 0.3s;
-    transition-timing-function: ease-in-out;
-    transition-behavior: allow-discrete;
-  }
+  .chat-in { animation: riseIn 0.35s var(--ease-out) backwards; }
 }

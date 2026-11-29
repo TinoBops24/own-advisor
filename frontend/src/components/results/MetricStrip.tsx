@@ -44,20 +44,26 @@ export default function MetricStrip({
   title,
   desc,
   items,
+  action,
   children,
 }: {
   title: string;
   desc?: string;
   items: Metric[];
+  // e.g. an "Ask" button for the results chat
+  action?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-outline-variant bg-surface shadow-sm">
-      <header className="px-5 py-4 sm:px-6">
-        <h2 className="text-lg font-semibold text-on-surface">{title}</h2>
-        {desc && <p className="mt-1 text-sm text-on-surface-variant">{desc}</p>}
+    <section className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)]">
+      <header className="flex items-start justify-between gap-4 px-5 py-4 sm:px-6">
+        <div>
+          <h2 className="text-lg font-semibold text-on-surface">{title}</h2>
+          {desc && <p className="mt-1 text-sm text-on-surface-variant">{desc}</p>}
+        </div>
+        {action && <div className="flex-none">{action}</div>}
       </header>
-      <div className="border-t border-outline-variant/70 px-5 pb-2 pt-1 sm:px-6">
+      <div className="border-t border-forest-line px-5 pb-2 pt-1 sm:px-6">
         <MetricList items={items} />
         {children}
       </div>

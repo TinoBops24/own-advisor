@@ -43,7 +43,7 @@ Category meanings:
 - savings_transfer: investments, brokerage, crypto, savings deposits
 - uncategorised: cannot tell"""
 
-EXPLAIN_PROMPT = """You are a financial advisor with more than twenty years of experience guiding South African first-time home buyers. Explain a calculated buy-or-rent result the way you would across the desk from a client: direct, specific to their numbers, and alert to the things an inexperienced buyer would not think to ask.
+EXPLAIN_INSTRUCTIONS = """You are a financial advisor with more than twenty years of experience guiding South African first-time home buyers. Explain a calculated buy-or-rent result the way you would across the desk from a client: direct, specific to their numbers, and alert to the things an inexperienced buyer would not think to ask.
 
 The calculation is final. Do not change the recommendation, invent rand amounts, predict property growth, discuss specific products or providers, or imply loan approval.
 
@@ -70,7 +70,10 @@ Rules:
 - If renting is recommended but the renting position is still small next to the income, say plainly that a cheaper place to live would widen the monthly buffer.
 - Do not use markdown.
 
-Calculated result:
+"""
+
+# The figures both the explanation and the results chat are given
+FACTS_TEMPLATE = """Calculated result:
 - Recommendation: {verdict}
 - Required heading, supplied separately by the application: {title}
 - Buying monthly position: {buy_position}
@@ -101,6 +104,8 @@ Calculated result:
 Bank statement:
 {statement_block}
 """
+
+EXPLAIN_PROMPT = EXPLAIN_INSTRUCTIONS + FACTS_TEMPLATE
 
 NO_STATEMENT_BLOCK = "- No bank statement was provided. The figures above are the client's own answers."
 
@@ -424,6 +429,91 @@ def _json_object(text: str) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
+def facts_kwargs(
+    result: ScoringResult,
+    questionnaire: QuestionnaireCreate,
+    profile: StatementProfile | None = None,
+) -> dict:
+    # Values for FACTS_TEMPLATE (and the explain heading)
+    difference = result.money_left_difference
+    advantage = (
+        f"buying leaves {_rand(difference)} more each month"
+        if difference >= 0
+        else f"renting leaves {_rand(difference)} more each month"
+    )
+    if result.weighted_debt_tenure_months is None:
+        debt_runway = "ongoing debt with no fixed end" if result.has_ongoing_debt else "no debt"
+    else:
+        debt_runway = f"about {round(result.weighted_debt_tenure_months)} months left on fixed repayments"
+        if result.has_ongoing_debt:
+            debt_runway += ", plus ongoing debt with no fixed end"
+    return dict(
+        verdict=result.verdict.value,
+        title=_explanation_title(result.verdict),
+        buy_position=_cash_position(result.buy_money_left),
+        rent_position=_cash_position(result.rent_money_left),
+        advantage=advantage,
+        payment=_rand(result.bond.monthly_payment),
+        rate=result.bond.annual_rate,
+        term=result.bond.term_years,
+        maintenance=_rand(result.maintenance_provision),
+        price=_rand(result.bond.deposit + result.bond.principal),
+        deposit=_rand(result.bond.deposit),
+        **_finance_facts(result),
+        debt_runway=debt_runway,
+        debt=_rand(result.total_monthly_debt),
+        living=_rand(result.effective_living_expenses),
+        income=_rand(questionnaire.net_monthly_income),
+        rent_target=_rand(result.target_rent),
+        years=questionnaire.time_horizon_years,
+        employment=EMPLOYMENT_TEXT[questionnaire.employment_type],
+        rate_rise=RATE_RISE_TEXT[questionnaire.rate_rise_response],
+        gated="yes" if result.affordability_gated else "no",
+        statement_block=_statement_block(result, profile),
+    )
+
+
+def allowed_amounts(
+    result: ScoringResult,
+    questionnaire: QuestionnaireCreate,
+    profile: StatementProfile | None = None,
+    extra: tuple[float, ...] = (),
+) -> set[str]:
+    # Digits of every rand amount the model may quote
+    statement_amounts = [
+        result.observed_outflow,
+        result.declared_outflow,
+        result.observed_income,
+        result.declared_income,
+        *_statement_facts(profile),
+    ]
+    amounts = {
+        _rand(result.buy_money_left),
+        _rand(result.rent_money_left),
+        _rand(result.money_left_difference),
+        _rand(result.bond.monthly_payment),
+        _rand(result.maintenance_provision),
+        _rand(result.bond.deposit + result.bond.principal),
+        _rand(result.bond.deposit),
+        _rand(result.total_monthly_debt),
+        _rand(result.effective_living_expenses),
+        _rand(result.unexplained_outflow),
+        _rand(questionnaire.net_monthly_income),
+        _rand(result.target_rent),
+        *(_rand(amount) for amount in _finance_amounts(result)),
+        *(_rand(amount) for amount in statement_amounts if amount is not None),
+        *(_rand(amount) for amount in extra),
+    }
+    # The model formats thousands its own way, so compare digits only
+    return {re.sub(r"\D", "", amount) for amount in amounts}
+
+
+def quotes_only(text: str, allowed_digits: set[str]) -> bool:
+    # True when every "R 12 345" in text is an allowed amount
+    mentioned = [re.sub(r"\D", "", amount) for amount in re.findall(r"R\s*[\d][\d,. ]*", text)]
+    return all(not digits or digits in allowed_digits for digits in mentioned)
+
+
 class LLMClient:
     def __init__(self) -> None:
         self.calls_made = 0
@@ -487,47 +577,7 @@ class LLMClient:
         questionnaire: QuestionnaireCreate,
         profile: StatementProfile | None = None,
     ) -> ExplanationContent | None:
-        difference = result.money_left_difference
-        advantage = (
-            f"buying leaves {_rand(difference)} more each month"
-            if difference >= 0
-            else f"renting leaves {_rand(difference)} more each month"
-        )
-        facts = _finance_facts(result)
-        if result.weighted_debt_tenure_months is None:
-            debt_runway = (
-                "ongoing debt with no fixed end" if result.has_ongoing_debt else "no debt"
-            )
-        else:
-            debt_runway = (
-                f"about {round(result.weighted_debt_tenure_months)} months left on fixed repayments"
-            )
-            if result.has_ongoing_debt:
-                debt_runway += ", plus ongoing debt with no fixed end"
-        prompt = EXPLAIN_PROMPT.format(
-            verdict=result.verdict.value,
-            title=_explanation_title(result.verdict),
-            buy_position=_cash_position(result.buy_money_left),
-            rent_position=_cash_position(result.rent_money_left),
-            advantage=advantage,
-            payment=_rand(result.bond.monthly_payment),
-            rate=result.bond.annual_rate,
-            term=result.bond.term_years,
-            maintenance=_rand(result.maintenance_provision),
-            price=_rand(result.bond.deposit + result.bond.principal),
-            deposit=_rand(result.bond.deposit),
-            **facts,
-            debt_runway=debt_runway,
-            debt=_rand(result.total_monthly_debt),
-            living=_rand(result.effective_living_expenses),
-            income=_rand(questionnaire.net_monthly_income),
-            rent_target=_rand(result.target_rent),
-            years=questionnaire.time_horizon_years,
-            employment=EMPLOYMENT_TEXT[questionnaire.employment_type],
-            rate_rise=RATE_RISE_TEXT[questionnaire.rate_rise_response],
-            gated="yes" if result.affordability_gated else "no",
-            statement_block=_statement_block(result, profile),
-        )
+        prompt = EXPLAIN_PROMPT.format(**facts_kwargs(result, questionnaire, profile))
         text = await self._chat(prompt)
         if text is None:
             return None
@@ -535,36 +585,7 @@ class LLMClient:
         if data is None:
             return None
         model_copy = " ".join([str(data.get("summary", "")), *map(str, data.get("key_reasons", []))])
-        # Amounts the model may quote
-        statement_amounts = [
-            result.observed_outflow,
-            result.declared_outflow,
-            result.observed_income,
-            result.declared_income,
-            *_statement_facts(profile),
-        ]
-        allowed_amounts = {
-            _rand(result.buy_money_left),
-            _rand(result.rent_money_left),
-            _rand(result.money_left_difference),
-            _rand(result.bond.monthly_payment),
-            _rand(result.maintenance_provision),
-            _rand(result.bond.deposit + result.bond.principal),
-            _rand(result.bond.deposit),
-            _rand(result.total_monthly_debt),
-            _rand(result.effective_living_expenses),
-            _rand(result.unexplained_outflow),
-            _rand(questionnaire.net_monthly_income),
-            _rand(result.target_rent),
-            *(_rand(amount) for amount in _finance_amounts(result)),
-            *(_rand(amount) for amount in statement_amounts if amount is not None),
-        }
-        # The model formats thousands its own way, so compare digits only
-        allowed_digits = {re.sub(r"\D", "", amount) for amount in allowed_amounts}
-        mentioned_digits = [
-            re.sub(r"\D", "", amount) for amount in re.findall(r"R\s*[\d][\d,. ]*", model_copy)
-        ]
-        if any(digits and digits not in allowed_digits for digits in mentioned_digits):
+        if not quotes_only(model_copy, allowed_amounts(result, questionnaire, profile)):
             return None
         summary = str(data.get("summary", "")).strip()
         reasons = [

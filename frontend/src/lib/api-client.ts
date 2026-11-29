@@ -57,7 +57,8 @@ export async function getRates(): Promise<Rates | null> {
   try {
     const response = await fetch(`${BASE_URL}/rates`, {
       next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(5000),
+      // Covers a cold start: the backend scales to zero and takes ~10s to wake
+      signal: AbortSignal.timeout(20000),
     });
     return response.ok ? ((await response.json()) as Rates) : null;
   } catch {
@@ -221,6 +222,27 @@ export interface ExplanationResponse {
   explanation: ExplanationContent;
 }
 
+// Results chat. Sources name the result-page sections an answer draws on
+export type AskSource = "verdict" | "checks" | "dayone" | "monthly" | "payoff" | "rates" | "loan" | "factors";
+
+export interface AskTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AskAnswer {
+  text: string;
+  working: { label: string; value: string; total: boolean }[];
+  sources: AskSource[];
+}
+
+export interface AskResponse {
+  session_id: string;
+  // False when the app's own answer was used instead of the AI's
+  generated: boolean;
+  answer: AskAnswer;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, detail: string) {
@@ -325,6 +347,12 @@ export function score(sessionId: string): Promise<ScoringResult> {
 
 export function explain(sessionId: string): Promise<ExplanationResponse> {
   return postJson<ExplanationResponse>("/explain", { session_id: sessionId });
+}
+
+export function ask(sessionId: string, question: string, history: AskTurn[]): Promise<AskResponse> {
+  // The backend takes the last 6 turns of up to 2 000 characters each
+  const recent = history.slice(-6).map((turn) => ({ ...turn, content: turn.content.slice(0, 2000) }));
+  return postJson<AskResponse>("/ask", { session_id: sessionId, question, history: recent });
 }
 
 export function getResults(sessionId: string): Promise<ResultsResponse> {
