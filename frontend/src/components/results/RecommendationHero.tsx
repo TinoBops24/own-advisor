@@ -1,5 +1,6 @@
 // Verdict hero with the main cash-flow figures
 
+import HeroScale from "@/components/landing/HeroScale";
 import Badge from "@/components/ui/Badge";
 import InfoTip from "@/components/ui/InfoTip";
 import { ScoringResult, Verdict } from "@/lib/api-client";
@@ -68,19 +69,15 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
   ];
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-outline-variant bg-surface shadow-sm">
-      <div className="relative p-6 sm:p-8">
-        {/* Soft mint bloom top-right, bleeding off the card edge behind the copy*/}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/30 blur-3xl"
-        />
-        <div className="relative">
-          <p className="font-mono text-label-caps uppercase text-on-primary-container">
-            Your recommendation
-          </p>
+    <section
+      data-bal=""
+      className="relative overflow-hidden rounded-[24px] bg-white shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)]"
+    >
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-4 p-6 sm:p-8">
+        <div className="bal-read min-w-0 flex-[1_1_320px]">
+          <p className="text-[15px] font-semibold text-forest-700">Your recommendation</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-display-lg-mobile text-on-surface">
+            <h1 className="text-[56px] font-extrabold leading-none tracking-[-0.035em] text-forest-ink">
               {VERDICT_TITLES[scoring.verdict]}
             </h1>
             {scoring.verdict === "marginal" && <Badge color="warning">Close call</Badge>}
@@ -95,10 +92,15 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
           </p>
           <p className="mt-3 max-w-prose leading-7 text-on-surface-variant">{subline(scoring)}</p>
         </div>
+        <HeroScale
+          score={scoring.composite_score}
+          verdict={scoring.verdict}
+          className="min-w-0 max-w-[420px] flex-[1_1_300px]"
+        />
       </div>
-      <dl className="grid gap-px border-t border-outline-variant/70 bg-outline-variant/40 sm:grid-cols-3">
+      <dl className="grid gap-px border-t border-forest-line bg-forest-line sm:grid-cols-3">
         {figures.map((figure) => (
-          <div key={figure.label} className="bg-surface px-6 py-4">
+          <div key={figure.label} className="bg-white px-6 py-4">
             <dt className="text-sm leading-6 text-on-surface-variant">{figure.label}</dt>
             <dd className={`mt-1 font-mono text-data-md font-semibold ${figure.tone}`}>
               {figure.value}

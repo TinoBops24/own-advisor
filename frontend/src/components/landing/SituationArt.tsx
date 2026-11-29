@@ -1,5 +1,5 @@
 // Decorative illustrations for the "Where are you starting from?" cards.
-// Animation classes (k-*, b-*, o-*) live in globals.css.
+// Animation classes (k-*, b-*, o-*) live in globals.css; each card sets --d for its stagger.
 
 const svgProps = {
   viewBox: "0 0 380 220",
@@ -24,10 +24,11 @@ export function RentingArt() {
       <rect x="70" y="112" width="64" height="88" fill="#1D5C4B" />
       {[124, 148, 172].map((y) => [80, 106].map((x) => <Window key={`${x}-${y}`} x={x} y={y} fill="#12382F" />))}
       <rect x="150" y="44" width="96" height="156" fill="#2A6B59" />
+      <rect className="k-glow" x="184" y="94" width="28" height="26" rx="4" fill="#3FE0AE" />
       {[56, 78, 100, 122, 144].map((y) =>
         [162, 190, 218].map((x) =>
-          x === 190 && y === 100 ? (
-            <rect key="lit" className="k-win" x={x} y={y} width="16" height="14" />
+          y === 100 && x !== 162 ? (
+            <rect key={`lit-${x}`} className={`k-win ${x === 190 ? "k-win-1" : "k-win-2"}`} x={x} y={y} width="16" height="14" />
           ) : (
             <Window key={`${x}-${y}`} x={x} y={y} />
           )
@@ -71,7 +72,7 @@ export function BondArt() {
         strokeDasharray="100"
         transform="rotate(-90 300 120)"
       />
-      <path d="M284 130 V116 L300 103 L316 116 V130 Z" fill="none" stroke="#E8F3EE" strokeWidth="3" strokeLinejoin="round" />
+      <path className="b-home" d="M284 130 V116 L300 103 L316 116 V130 Z" fill="none" stroke="#E8F3EE" strokeWidth="3" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -93,10 +94,14 @@ export function OwnArt() {
       <rect y="200" width="380" height="20" fill="#0E2E26" />
       <polygon points="76,100 180,54 284,100" fill="#7A3B24" />
       <rect x="90" y="98" width="180" height="90" fill="url(#facebrick)" />
-      <rect x="108" y="114" width="40" height="32" fill="#E8F3EE" />
-      <path d="M128 114 V146 M108 130 H148" stroke="#7A3B24" strokeWidth="3" />
-      <rect x="212" y="114" width="40" height="32" fill="#E8F3EE" />
-      <path d="M232 114 V146 M212 130 H252" stroke="#7A3B24" strokeWidth="3" />
+      <rect x="108" y="114" width="40" height="32" fill="#9FC4B6" />
+      <rect x="212" y="114" width="40" height="32" fill="#9FC4B6" />
+      {/* Windows catch the sunrise */}
+      <g className="o-glow">
+        <rect x="108" y="114" width="40" height="32" fill="#F6E7C1" />
+        <rect x="212" y="114" width="40" height="32" fill="#F6E7C1" />
+      </g>
+      <path d="M128 114 V146 M108 130 H148 M232 114 V146 M212 130 H252" stroke="#7A3B24" strokeWidth="3" />
       <rect x="166" y="128" width="28" height="60" fill="#0B2620" />
       <rect className="o-door" x="166" y="128" width="28" height="60" fill="#2A6B59" />
       <rect x="70" y="186" width="220" height="10" fill="#CFC6B6" />

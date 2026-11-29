@@ -30,7 +30,7 @@ export default async function SiteFooter() {
     : "the prime lending rate at the time of your assessment";
 
   return (
-    <footer className="bg-forest-900 text-forest-mist">
+    <footer className="on-dark bg-forest-900 text-forest-mist">
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-10 pt-16 md:px-8">
         <div className="flex flex-wrap justify-between gap-10">
           <div className="flex-[1_1_280px]">

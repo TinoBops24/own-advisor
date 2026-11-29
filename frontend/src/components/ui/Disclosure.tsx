@@ -19,7 +19,7 @@ export default function Disclosure({
   return (
     <details
       open={defaultOpen}
-      className="group overflow-hidden rounded-2xl border border-outline-variant bg-surface shadow-sm"
+      className="group overflow-hidden rounded-2xl bg-white shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)]"
     >
       <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-4 px-5 py-4 sm:px-6 [&::-webkit-details-marker]:hidden">
         <span>
@@ -41,7 +41,7 @@ export default function Disclosure({
           />
         </svg>
       </summary>
-      <div className="border-t border-outline-variant/70 p-5 sm:p-6">{children}</div>
+      <div className="border-t border-forest-line p-5 sm:p-6">{children}</div>
     </details>
   );
 }
