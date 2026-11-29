@@ -9,7 +9,7 @@ from sqlalchemy.exc import OperationalError
 
 from app import config
 from app.config import settings
-from app.routers import classify, documents, explain, questionnaire, score
+from app.routers import ask, classify, documents, explain, questionnaire, score
 
 # App logging
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message)s")
@@ -92,3 +92,4 @@ app.include_router(documents.router)
 app.include_router(classify.router)
 app.include_router(score.router)
 app.include_router(explain.router)
+app.include_router(ask.router)
