@@ -52,11 +52,13 @@ export interface Rates {
   };
 }
 
-// Server-side read of the backend's prime rate; re-fetched hourly, null if the API is unreachable
+// Server-side read of the backend's rates and fee tables; null if the API is unreachable.
+// Pages that use it are cached for as long as this, including a copy built while the backend was down
+// (e.g. when both deploy at once), so keep it short: a failed read then clears within minutes, not an hour
 export async function getRates(): Promise<Rates | null> {
   try {
     const response = await fetch(`${BASE_URL}/rates`, {
-      next: { revalidate: 3600 },
+      next: { revalidate: 300 },
       // Covers a cold start: the backend scales to zero and takes ~10s to wake
       signal: AbortSignal.timeout(20000),
     });
