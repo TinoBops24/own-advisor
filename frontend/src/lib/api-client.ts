@@ -57,7 +57,8 @@ export async function getRates(): Promise<Rates | null> {
   try {
     const response = await fetch(`${BASE_URL}/rates`, {
       next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(5000),
+      // Covers a cold start: the backend scales to zero and takes ~10s to wake
+      signal: AbortSignal.timeout(20000),
     });
     return response.ok ? ((await response.json()) as Rates) : null;
   } catch {
