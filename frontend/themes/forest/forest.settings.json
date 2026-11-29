@@ -1,0 +1,45 @@
+{
+  "name": "forest",
+  "like": "neutral",
+  "mode": "light-only",
+  "settings": [
+    {
+      "thing": "accent",
+      "value": "#0B2620",
+      "source": "dial"
+    },
+    {
+      "thing": "neutral",
+      "value": "#55625C",
+      "source": "dial"
+    },
+    {
+      "thing": "success",
+      "value": "#1A8F6A",
+      "source": "dial"
+    },
+    {
+      "thing": "danger",
+      "value": "#BA1A1A",
+      "source": "dial"
+    },
+    {
+      "thing": "--color-background-body",
+      "value": "#F6F8F7",
+      "source": "token",
+      "mode": "light"
+    },
+    {
+      "thing": "--font-family-body",
+      "value": "var(--font-manrope, Manrope), system-ui, sans-serif",
+      "source": "token"
+    },
+    {
+      "thing": "--font-family-heading",
+      "value": "var(--font-manrope, Manrope), system-ui, sans-serif",
+      "source": "token"
+    }
+  ],
+  "lifted": [],
+  "palette": "f80543f447009ee598a606e69ed2297ca3f59035e3145396b171ece81ea10364"
+}

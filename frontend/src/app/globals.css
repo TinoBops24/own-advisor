@@ -1,6 +1,12 @@
-@tailwind base;
+/* Astryx (theme CSS comes in through src/astryx-themes.ts). Layer order is in layers.css */
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+
+@layer tw-preflight {
+  @tailwind base; /* layered, so Astryx component styles win over preflight */
+}
 @tailwind components;
-@tailwind utilities;
+@tailwind utilities; /* unlayered, so utility classes keep winning */
 
 body {
   @apply bg-background text-on-surface font-sans antialiased;

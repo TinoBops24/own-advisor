@@ -59,3 +59,10 @@ dist/
 .claude/skills/
 .claude/settings.local.json
 skills-lock.json
+# Agent docs written by `npx astryx init`
+frontend/AGENTS.md
+frontend/GEMINI.md
+# Previews the Astryx theme editor rebuilds on every change (the theme's own files stay tracked)
+frontend/themes/*/*.png
+frontend/themes/*/preview.html
+frontend/themes/*/sheet*.html
