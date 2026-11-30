@@ -38,11 +38,6 @@ const CLEAR_CUT: Record<string, string> = {
   high: "Very",
 };
 
-// Green is reserved for available money; red for a shortfall
-function moneyTone(value: number): string {
-  return value < 0 ? "text-error" : "text-on-primary-container";
-}
-
 export default function RecommendationHero({ scoring }: { scoring: ScoringResult }) {
   // Show the gap as positive only when the better option has room
   const betterOption = Math.max(scoring.buy_money_left, scoring.rent_money_left);
@@ -50,12 +45,12 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
     {
       label: "Left over each month if you buy",
       value: cashPosition(scoring.buy_money_left),
-      tone: moneyTone(scoring.buy_money_left),
+      shortfall: scoring.buy_money_left < 0,
     },
     {
       label: "Left over each month if you rent",
       value: cashPosition(scoring.rent_money_left),
-      tone: moneyTone(scoring.rent_money_left),
+      shortfall: scoring.rent_money_left < 0,
     },
     {
       label:
@@ -63,7 +58,7 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
           ? "Buying leaves more by"
           : "Renting leaves more by",
       value: randFormat(Math.abs(scoring.money_left_difference)),
-      tone: moneyTone(betterOption),
+      shortfall: betterOption < 0,
     },
   ];
 
@@ -75,27 +70,32 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
       <div className="recommendation-body">
         <div className="bal-read recommendation-copy">
           <p className="recommendation-label">Your recommendation</p>
-          <h1 className="recommendation-title mt-2">{VERDICT_TITLES[scoring.verdict]}</h1>
-          {/* The composite score lives in "How we calculated this" */}
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-on-surface-variant">
+          <h1 className="recommendation-title mt-3" data-verdict={scoring.verdict}>{VERDICT_TITLES[scoring.verdict]}</h1>
+          <p className="recommendation-strength mt-4 flex items-center gap-1.5">
             How clear-cut: {CLEAR_CUT[scoring.recommendation_strength]}
             <InfoTip
               label="What does clear-cut mean?"
               tip="How far your result is from a toss-up. If it's not very clear-cut, small changes to your numbers could change the answer."
             />
           </p>
-          <p className="mt-3 max-w-prose leading-7 text-on-surface-variant">{subline(scoring)}</p>
+          <p className="recommendation-summary mt-4 leading-7">{subline(scoring)}</p>
         </div>
         <HeroScale
           score={scoring.composite_score}
           verdict={scoring.verdict}
         />
+        <p className="recommendation-score">
+          <span>Overall score</span>
+          <strong>{scoring.composite_score}</strong> / 100
+        </p>
       </div>
       <dl className="recommendation-figures">
         {figures.map((figure) => (
           <div key={figure.label} className="recommendation-figure">
-            <dt className="text-sm leading-6 text-on-surface-variant">{figure.label}</dt>
-            <dd className={`mt-1 font-mono text-data-md font-semibold ${figure.tone}`}>
+            <dt className="text-sm leading-6">
+              {figure.label}
+            </dt>
+            <dd className="recommendation-value" data-shortfall={figure.shortfall}>
               {figure.value}
             </dd>
           </div>
