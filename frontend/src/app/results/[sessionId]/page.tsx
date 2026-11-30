@@ -4,7 +4,9 @@ import Link from "next/link";
 import { MessageCircle, Sparkles } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button as AxButton } from "@astryxdesign/core/Button";
-import AppHeader from "@/components/layout/AppHeader";
+import { SiteNav } from "@/components/site/Chrome";
+import "@/app/glasshouse.css";
+import "@/app/results.css";
 import BreakEvenChart from "@/components/results/BreakEvenChart";
 import FactorStatBar from "@/components/results/FactorStatBar";
 import MetricStrip, { Metric, MetricList } from "@/components/results/MetricStrip";
@@ -213,10 +215,16 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
         .catch(() => {});
   }, [explanation, data, sessionId, dispatch]);
 
+  const header = (
+    <header className="gh results-header">
+      <SiteNav onRetake={data?.scoring ? () => dispatch({ type: "RESET" }) : undefined} />
+    </header>
+  );
+
   if (error)
     return (
       <>
-        <AppHeader />
+        {header}
         <main className="mx-auto max-w-xl px-5 py-16 text-center">
           <h1 className="text-headline-md text-on-surface">This result is not available</h1>
           <p className="mt-3 text-on-surface-variant">{error} Results are kept for 2 hours only.</p>
@@ -229,7 +237,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
   if (!data)
     return (
       <>
-        <AppHeader />
+        {header}
         <main className="px-5 py-16 text-center text-on-surface-variant">Loading your result…</main>
       </>
     );
@@ -237,7 +245,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
   if (!scoring)
     return (
       <>
-        <AppHeader />
+        {header}
         <main className="mx-auto max-w-xl px-5 py-16 text-center">
           <h1 className="text-headline-md text-on-surface">This session has no score yet</h1>
           <Link href="/" className="mt-6 inline-block">
@@ -277,26 +285,8 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
 
   return (
     <>
-      <AppHeader
-        action={
-          <>
-            {/* Shorter label on phones, where the full one doesn't fit beside the name */}
-            <span className="sm:hidden">
-              <AxButton label="Retake" variant="secondary" href="/assessment/1" as={Link} onClick={() => dispatch({ type: "RESET" })} />
-            </span>
-            <span className="hidden sm:inline-flex">
-              <AxButton
-                label="Retake assessment"
-                variant="secondary"
-                href="/assessment/1"
-                as={Link}
-                onClick={() => dispatch({ type: "RESET" })}
-              />
-            </span>
-          </>
-        }
-      />
-      <main className="min-h-[calc(100vh-4rem)] bg-forest-canvas px-4 py-8 md:px-6 md:py-10">
+      {header}
+      <main className="results-canvas min-h-[calc(100vh-4rem)] px-4 py-8 md:px-6 md:py-10">
         <div className="mx-auto flex max-w-[1400px] items-start gap-6">
           <div className="mx-auto flex min-w-0 max-w-[960px] flex-1 flex-col gap-6 pb-24 lg:pb-0">
             <div data-sec="verdict">

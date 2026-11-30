@@ -66,3 +66,5 @@ frontend/GEMINI.md
 frontend/themes/*/*.png
 frontend/themes/*/preview.html
 frontend/themes/*/sheet*.html
+# Playwright CLI output (may contain credentials)
+.playwright-cli/

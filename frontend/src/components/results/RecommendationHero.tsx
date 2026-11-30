@@ -1,7 +1,6 @@
 // Verdict hero with the main cash-flow figures
 
 import HeroScale from "@/components/landing/HeroScale";
-import Badge from "@/components/ui/Badge";
 import InfoTip from "@/components/ui/InfoTip";
 import { ScoringResult, Verdict } from "@/lib/api-client";
 import { cashPosition, randFormat } from "@/lib/format";
@@ -45,7 +44,7 @@ function moneyTone(value: number): string {
 }
 
 export default function RecommendationHero({ scoring }: { scoring: ScoringResult }) {
-// Show the gap as positive only when the better option has room
+  // Show the gap as positive only when the better option has room
   const betterOption = Math.max(scoring.buy_money_left, scoring.rent_money_left);
   const figures = [
     {
@@ -71,17 +70,12 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
   return (
     <section
       data-bal=""
-      className="relative overflow-hidden rounded-[24px] bg-white shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)]"
+      className="recommendation-glass"
     >
-      <div className="flex flex-wrap items-center gap-x-10 gap-y-4 p-6 sm:p-8">
-        <div className="bal-read min-w-0 flex-[1_1_320px]">
-          <p className="text-[15px] font-semibold text-forest-700">Your recommendation</p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-[56px] font-extrabold leading-none tracking-[-0.035em] text-forest-ink">
-              {VERDICT_TITLES[scoring.verdict]}
-            </h1>
-            {scoring.verdict === "marginal" && <Badge color="warning">Close call</Badge>}
-          </div>
+      <div className="recommendation-body">
+        <div className="bal-read recommendation-copy">
+          <p className="recommendation-label">Your recommendation</p>
+          <h1 className="recommendation-title mt-2">{VERDICT_TITLES[scoring.verdict]}</h1>
           {/* The composite score lives in "How we calculated this" */}
           <p className="mt-1 flex items-center gap-1.5 text-sm text-on-surface-variant">
             How clear-cut: {CLEAR_CUT[scoring.recommendation_strength]}
@@ -95,12 +89,11 @@ export default function RecommendationHero({ scoring }: { scoring: ScoringResult
         <HeroScale
           score={scoring.composite_score}
           verdict={scoring.verdict}
-          className="min-w-0 max-w-[420px] flex-[1_1_300px]"
         />
       </div>
-      <dl className="grid gap-px border-t border-forest-line bg-forest-line sm:grid-cols-3">
+      <dl className="recommendation-figures">
         {figures.map((figure) => (
-          <div key={figure.label} className="bg-white px-6 py-4">
+          <div key={figure.label} className="recommendation-figure">
             <dt className="text-sm leading-6 text-on-surface-variant">{figure.label}</dt>
             <dd className={`mt-1 font-mono text-data-md font-semibold ${figure.tone}`}>
               {figure.value}
