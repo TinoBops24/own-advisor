@@ -142,6 +142,8 @@ class ScoringResult(BaseModel):
     # Current housing cost and target rent, shown for comparison
     current_housing_cost: float
     target_rent: float
+    # True when the rent was not given and a rough yield on the price was used
+    rent_estimated: bool = False
     declared_living_expenses: float
     # Declared living plus material undeclared outflow
     effective_living_expenses: float

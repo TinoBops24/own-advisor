@@ -135,7 +135,7 @@ def questionnaire_from_row(db: Session, row: SessionRow) -> QuestionnaireCreate:
         location=row.location,
         employment_type=_employment(row),
         time_horizon_years=float(row.time_horizon),
-        max_rent_utilities=float(row.max_rent_utilities),
+        max_rent_utilities=float(row.max_rent_utilities) if row.max_rent_utilities is not None else None,
         rate_rise_response=_rate_rise(row),
         gross_monthly_income=float(row.gross_income) if row.gross_income is not None else None,
         first_time_buyer=row.first_time_buyer,

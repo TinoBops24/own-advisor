@@ -258,11 +258,12 @@ export const QUESTIONS: QuestionDef[] = [
     type: "currency",
     headline: "What does a similar home rent for in that area?",
     subtext:
-      "Look up a few homes like this one for rent on Property24 or Private Property. Rent only; owners pay water and electricity too.",
+      "Look up a few homes like this one for rent on Property24 or Private Property. Rent only; owners pay water and electricity too. Leave blank if you're not sure and we'll estimate it.",
     whyWeAsk:
       "comparing the same home bought or rented is the only fair comparison. Your rent budget wouldn't be like-for-like.",
     inputLabel: "Rent for a similar home (ZAR)",
     suffix: "/ month",
+    optional: true,
   },
 
   // Step 3: your money

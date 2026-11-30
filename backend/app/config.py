@@ -82,6 +82,9 @@ MAINTENANCE_SHARE = 0.01  # of the price, per year
 # ponytail: municipal rates differ by municipality and have no national table, so the
 # questionnaire asks for them; this rough share is used only when the answer is blank
 RATES_FALLBACK_SHARE = 0.007  # of the price, per year
+# ponytail: rough gross rental yield, used only when the similar-home rent is left blank;
+# a real local rent is always better
+RENT_FALLBACK_YIELD = 0.08  # of the price, per year
 
 # Checks
 BANK_REPAYMENT_LIMIT = 0.30  # banks usually cap the repayment at this share of gross income

@@ -13,6 +13,7 @@ from app.config import (
     RATE_RISE_SCORES,
     RATE_STRESS_POINTS,
     RATES_FALLBACK_SHARE,
+    RENT_FALLBACK_YIELD,
     RENT_THRESHOLD,
     WEIGHTS,
     settings,
@@ -179,6 +180,8 @@ def compute_score(
     rates_estimated = questionnaire.monthly_rates is None
     rates = price * RATES_FALLBACK_SHARE / 12 if rates_estimated else questionnaire.monthly_rates
     owner_costs = questionnaire.monthly_levy + rates + maintenance
+    rent_estimated = questionnaire.max_rent_utilities is None
+    rent = price * RENT_FALLBACK_YIELD / 12 if rent_estimated else questionnaire.max_rent_utilities
     bank_fee = BANK_SERVICE_FEE if price > deposit else 0.0
     declared_debt = sum(debt.monthly_repayment for debt in questionnaire.debts)
     # Invented rule
@@ -205,7 +208,7 @@ def compute_score(
         - monthly_debt
     )
     buy_money_left = base_cash - payment - bank_fee - owner_costs
-    rent_money_left = base_cash - questionnaire.max_rent_utilities
+    rent_money_left = base_cash - rent
     weighted_tenure, tenure_class, has_ongoing = _debt_tenure(questionnaire)
 
     gross = questionnaire.gross_monthly_income
@@ -224,7 +227,7 @@ def compute_score(
         payment,
         # ponytail: the bank fee rides with owner costs, so it grows yearly and outlives the bond; a few rand a month either way
         owner_costs + bank_fee,
-        questionnaire.max_rent_utilities,
+        rent,
         savings,
     )
     pays_off = break_even is not None and break_even <= questionnaire.time_horizon_years
@@ -320,7 +323,8 @@ def compute_score(
         maintenance_provision=round(maintenance, 2),
         total_monthly_debt=round(monthly_debt, 2),
         current_housing_cost=round(questionnaire.current_housing_cost, 2),
-        target_rent=round(questionnaire.max_rent_utilities, 2),
+        target_rent=round(rent, 2),
+        rent_estimated=rent_estimated,
         declared_living_expenses=round(declared_living, 2),
         effective_living_expenses=round(effective_living, 2),
         declared_outflow=round(declared_outflow, 2),

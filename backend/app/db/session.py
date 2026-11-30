@@ -42,7 +42,7 @@ class SessionRow(Base):
     # Replaced by employment_type and rate_rise_response; kept so older sessions still load
     job_city_stability = Column(Boolean, nullable=True)
     time_horizon = Column(Numeric(4, 1), nullable=False)
-    max_rent_utilities = Column(Numeric(12, 2), nullable=False)
+    max_rent_utilities = Column(Numeric(12, 2), nullable=True)
     risk_appetite = Column(SmallInteger, nullable=True)
     employment_type = Column(String(20), nullable=True)
     rate_rise_response = Column(String(20), nullable=True)
