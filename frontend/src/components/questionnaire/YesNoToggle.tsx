@@ -9,7 +9,7 @@ interface YesNoToggleProps {
 export default function YesNoToggle({ value, onChange, label }: YesNoToggleProps) {
   return (
     <div>
-      <span className="font-mono text-label-caps uppercase text-on-surface-variant">{label}</span>
+      <span className="text-sm font-semibold text-forest-900">{label}</span>
       <div role="group" aria-label={label} className="mt-2 flex gap-3">
         {[
           { option: true, text: "Yes" },

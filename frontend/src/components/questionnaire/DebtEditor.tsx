@@ -64,7 +64,7 @@ export default function DebtEditor({
           </div>
 
           <label className="mt-3 block">
-            <span className="font-mono text-label-caps uppercase text-on-surface-variant">
+            <span className="text-sm font-semibold text-forest-900">
               Debt type
             </span>
             <select

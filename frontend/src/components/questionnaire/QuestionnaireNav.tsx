@@ -1,7 +1,6 @@
-// Back link and Continue button under every question
+// Back and Continue under every question
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import Button from "@/components/ui/Button";
 
 interface QuestionnaireNavProps {
   onBack: () => void;
@@ -11,6 +10,9 @@ interface QuestionnaireNavProps {
   busy?: boolean;
 }
 
+const base =
+  "inline-flex min-h-12 items-center gap-2.5 rounded-[10px] px-5 text-[15px] font-semibold transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-forest-700";
+
 export default function QuestionnaireNav({
   onBack,
   onContinue,
@@ -18,24 +20,22 @@ export default function QuestionnaireNav({
   continueLabel = "Continue",
   busy = false,
 }: QuestionnaireNavProps) {
+  const disabled = !canContinue || busy;
   return (
-    <div className="flex items-center justify-between pt-2">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Back"
-        className="flex min-h-11 items-center gap-2 rounded px-2 text-on-surface-variant hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-      >
+    <div className="flex items-center justify-between gap-3">
+      <button type="button" onClick={onBack} className={`${base} text-forest-900 ring-1 ring-inset ring-[#9AA8A1] hover:ring-forest-900`}>
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
       </button>
-      <Button
+      <button
+        type="button"
         onClick={onContinue}
-        disabled={!canContinue || busy}
-        endIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
+        disabled={disabled}
+        className={`${base} group ${disabled ? "cursor-not-allowed bg-forest-line text-forest-muted" : "bg-forest-900 text-white hover:bg-[#12382F]"}`}
       >
         {busy ? "Saving…" : continueLabel}
-      </Button>
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
     </div>
   );
 }

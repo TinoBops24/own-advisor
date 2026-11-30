@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
-import AppHeader from "@/components/layout/AppHeader";
+import QuestionnaireHeader from "@/components/questionnaire/QuestionnaireHeader";
 import FileDropzone from "@/components/upload/FileDropzone";
 import UploadHandlingNotice from "@/components/upload/UploadHandlingNotice";
 import Button from "@/components/ui/Button";
@@ -47,12 +47,12 @@ export default function UploadPage() {
   }
 
   return (
-    <>
-      <AppHeader showProgress currentStep={5} questionsInStep={0} />
-      <main className="min-h-[calc(100vh-4rem)] bg-surface-dim px-5 py-10 md:py-16">
-        <div className="mx-auto max-w-2xl rounded-lg bg-surface p-6 shadow-card md:p-10">
-          <p className="font-mono text-label-caps uppercase text-on-surface-variant">
-            Optional · Sharpens your result
+    <div className="flex min-h-screen flex-col bg-forest-canvas">
+      <QuestionnaireHeader currentStep={5} note="Optional" />
+      <main className="flex-1 bg-forest-canvas px-5 pb-10 md:px-8">
+        <div className="q-card relative mx-auto -mt-10 max-w-[720px] rounded-[28px] px-6 py-6 md:px-10 md:py-8">
+          <p className="text-[13px] font-semibold text-forest-700">
+            Optional, sharpens your result
           </p>
           <h1 className="mt-2 text-display-lg-mobile text-on-surface">Add a bank statement</h1>
           <p className="mt-3 text-body-lg text-on-surface-variant">
@@ -115,6 +115,6 @@ export default function UploadPage() {
           </div>
         </div>
       </main>
-    </>
+    </div>
   );
 }
