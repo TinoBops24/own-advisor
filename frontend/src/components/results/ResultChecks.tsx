@@ -75,7 +75,7 @@ function StatusIcon({ status }: { status: Status }) {
   if (status === "yes")
     return (
       <svg className="h-6 w-6 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" className="fill-[#1A8F6A]" />
+        <circle cx="12" cy="12" r="10" className="fill-forest-700" />
         <path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
@@ -104,17 +104,17 @@ export default function ResultChecks({
   return (
     <section
       aria-label="Quick checks"
-      className="grid gap-px overflow-hidden rounded-2xl bg-forest-line shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)] md:grid-cols-3"
+      className="grid gap-3 overflow-hidden rounded-xl md:grid-cols-3"
     >
       {checks(scoring, answers).map((check) => (
-        <div key={check.title} className="flex gap-3 bg-white p-5">
+        <div key={check.title} className="flex gap-3 rounded-xl border border-forest-line bg-white p-5 shadow-sm">
           <StatusIcon status={check.status} />
           <div>
             <p className="flex items-center gap-1.5 text-sm text-on-surface-variant">
               {check.title}
               <InfoTip label={`About: ${check.title}`} tip={check.tip} />
             </p>
-            <p className="mt-0.5 text-lg font-semibold text-on-surface">{check.answer}</p>
+            <p className="mt-1 text-xl font-semibold leading-tight tracking-tight text-forest-ink">{check.answer}</p>
             <p className="mt-1 text-sm leading-6 text-on-surface-variant">{check.detail}</p>
           </div>
         </div>

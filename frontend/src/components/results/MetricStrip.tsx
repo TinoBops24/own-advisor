@@ -19,7 +19,7 @@ export function MetricList({ items }: { items: Metric[] }) {
         <div
           key={item.label}
           className={`flex items-center justify-between gap-5 py-3 ${
-            item.total ? "mt-1 border-t-2 border-on-surface" : i > 0 ? "border-t border-outline-variant/60" : ""
+            item.total ? "mt-1 border-t border-forest-sage" : i > 0 ? "border-t border-forest-line" : ""
           }`}
         >
           <dt className={`text-sm leading-6 ${item.total ? "font-semibold text-on-surface" : "text-on-surface-variant"}`}>
@@ -55,10 +55,10 @@ export default function MetricStrip({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)]">
+    <section className="overflow-hidden rounded-xl border border-forest-line bg-white shadow-sm">
       <header className="flex items-start justify-between gap-4 px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-lg font-semibold text-on-surface">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-forest-ink">{title}</h2>
           {desc && <p className="mt-1 text-sm text-on-surface-variant">{desc}</p>}
         </div>
         {action && <div className="flex-none">{action}</div>}

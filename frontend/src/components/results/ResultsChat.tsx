@@ -4,13 +4,14 @@
 // Answers come from POST /ask; each can point back to the result sections it draws on
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, MessageCircle, PanelRightClose, Sparkles } from "lucide-react";
+import { ArrowDown, ChevronRight, MessageCircle, PanelRightClose, Sparkles } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import {
   ChatComposer,
   ChatMessage,
   ChatMessageBubble,
   ChatMessageList,
+  ChatSendButton,
 } from "@astryxdesign/core/Chat";
 import { Token } from "@astryxdesign/core/Token";
 import { AskAnswer, AskSource, AskTurn, ask } from "@/lib/api-client";
@@ -69,7 +70,7 @@ function Answer({ answer, generated }: { answer: AskAnswer; generated: boolean }
         </dl>
       )}
       {answer.sources.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-forest-muted">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-forest-muted">
           <span>From your results:</span>
           {answer.sources.map((source) => (
             <Token
@@ -83,7 +84,7 @@ function Answer({ answer, generated }: { answer: AskAnswer; generated: boolean }
           ))}
         </div>
       )}
-      <p className="text-xs text-[#6B7872]">
+      <p className="text-xs text-forest-muted">
         {generated
           ? "Explained by AI from your figures. It doesn't change your result."
           : "Worked out from your figures by the app."}
@@ -164,6 +165,7 @@ export default function ResultsChat({
     return (
       <div className="fixed bottom-5 right-5 z-40" style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}>
         <Button
+          className="results-glass-primary"
           label="Ask about your result"
           variant="primary"
           size="lg"
@@ -178,14 +180,15 @@ export default function ResultsChat({
     <aside
       aria-label="Ask about your result"
       onKeyDown={(e) => e.key === "Escape" && onOpenChange(false)}
-      className="chat-in fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col overflow-hidden rounded-t-2xl border border-forest-line bg-white shadow-[0_-8px_32px_rgba(11,38,32,0.18)] lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[calc(100dvh-8rem)] lg:w-[400px] lg:flex-none lg:rounded-2xl lg:shadow-[0_2px_4px_rgba(11,38,32,0.05),0_4px_8px_rgba(11,38,32,0.08)]"
+      className="results-glass-panel chat-in fixed inset-x-0 bottom-0 z-40 flex h-[78dvh] flex-col overflow-hidden rounded-t-2xl border border-forest-line lg:sticky lg:inset-auto lg:top-6 lg:z-auto lg:h-[clamp(29rem,37vw,37rem)] lg:w-[28%] lg:max-w-[26rem] lg:flex-none lg:rounded-2xl"
     >
       <header className="flex flex-none items-start justify-between gap-3 border-b border-forest-line px-5 py-4">
         <div>
-          <h2 className="text-[17px] font-bold text-forest-ink">Ask about your result</h2>
-          <p className="mt-0.5 text-[13px] text-forest-muted">Plain-language answers, using only your figures.</p>
+          <h2 className="text-xl font-semibold tracking-tight text-forest-ink">Ask about your result</h2>
+          <p className="mt-0.5 text-sm text-forest-muted">Plain-language answers, using only your figures.</p>
         </div>
         <Button
+          className="results-glass-control"
           label="Close the chat"
           variant="ghost"
           isIconOnly
@@ -213,9 +216,17 @@ export default function ResultsChat({
                 </span>
               </ChatMessageBubble>
             </ChatMessage>
-            <div className="flex flex-wrap gap-2" aria-label="Suggested questions">
+            <div className="grid gap-2.5" aria-label="Suggested questions">
               {STARTERS.map((q) => (
-                <Token key={q} label={q} onClick={() => void send(q)} />
+                <button
+                  key={q}
+                  type="button"
+                  className="results-glass-control flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-forest-ink"
+                  onClick={() => void send(q)}
+                >
+                  {q}
+                  <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-forest-700" />
+                </button>
               ))}
             </div>
           </div>
@@ -248,6 +259,8 @@ export default function ResultsChat({
 
       <div className="flex-none px-4 pb-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))" }}>
         <ChatComposer
+          className="results-glass-composer"
+          sendButton={<ChatSendButton className="results-glass-primary" />}
           value={draft}
           onChange={setDraft}
           onSubmit={(value) => void send(value)}
@@ -256,7 +269,7 @@ export default function ResultsChat({
           density="compact"
           status={error ? { type: "error", message: error } : undefined}
         />
-        <p className="mt-2 text-xs text-[#6B7872]">AI can get things wrong. Your result itself comes from fixed rules.</p>
+        <p className="mt-2 text-xs text-forest-muted">AI can get things wrong. Your result itself comes from fixed rules.</p>
       </div>
     </aside>
   );

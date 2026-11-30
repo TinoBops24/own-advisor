@@ -87,6 +87,7 @@ function paybackSentence(scoring: ScoringResult, plan: number): string {
 function AskButton({ question, onAsk }: { question: string; onAsk: (question: string) => void }) {
   return (
     <AxButton
+      className="results-glass-control"
       label="Ask"
       size="sm"
       variant="ghost"
@@ -229,7 +230,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
           <h1 className="text-headline-md text-on-surface">This result is not available</h1>
           <p className="mt-3 text-on-surface-variant">{error} Results are kept for 2 hours only.</p>
           <Link href="/" className="mt-6 inline-block">
-            <Button>Start a new assessment</Button>
+            <Button className="results-glass-primary">Start a new assessment</Button>
           </Link>
         </main>
       </>
@@ -249,7 +250,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
         <main className="mx-auto max-w-xl px-5 py-16 text-center">
           <h1 className="text-headline-md text-on-surface">This session has no score yet</h1>
           <Link href="/" className="mt-6 inline-block">
-            <Button>Start a new assessment</Button>
+            <Button className="results-glass-primary">Start a new assessment</Button>
           </Link>
         </main>
       </>
@@ -286,9 +287,9 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
   return (
     <>
       {header}
-      <main className="results-canvas min-h-[calc(100vh-4rem)] px-4 py-8 md:px-6 md:py-10">
-        <div className="mx-auto flex max-w-[1400px] items-start gap-6">
-          <div className="mx-auto flex min-w-0 max-w-[960px] flex-1 flex-col gap-6 pb-24 lg:pb-0">
+      <main className="results-canvas min-h-[calc(100vh-4rem)] py-5 md:py-7">
+        <div className="mx-auto flex max-w-[1560px] items-start gap-6 xl:gap-7">
+          <div className="mx-auto flex min-w-0 max-w-[1120px] flex-1 flex-col gap-6 pb-24 lg:pb-0">
             <div data-sec="verdict">
               <RecommendationHero scoring={scoring} />
             </div>
