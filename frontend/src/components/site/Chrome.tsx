@@ -36,6 +36,13 @@ export function SiteNav({ onLanding = false, current, onRetake }: { onLanding?: 
   const [menuOpen, setMenuOpen] = useState(false);
   const links = navLinks(onLanding);
   const isCurrent = (href: string) => (current && href === `/${current}` ? "page" : undefined);
+  // Retaking clears the result, so check first rather than lose it to a stray tap
+  const retake = onRetake
+    ? (event: React.MouseEvent) => {
+        if (window.confirm("Start a new assessment? Your current result will be cleared.")) onRetake();
+        else event.preventDefault();
+      }
+    : undefined;
 
   return (
     <>
@@ -54,7 +61,7 @@ export function SiteNav({ onLanding = false, current, onRetake }: { onLanding?: 
           ))}
         </ul>
         <div className="nav-end">
-          <Link className="btn btn-quiet start-top" href={START} onClick={onRetake}>
+          <Link className="btn btn-quiet start-top" href={START} onClick={retake}>
             {onRetake ? "Retake assessment" : "Start assessment"}
           </Link>
           <button className="btn btn-quiet menu-btn" type="button" aria-expanded={menuOpen} aria-controls="gh-sheet" onClick={() => setMenuOpen(true)}>
@@ -80,7 +87,7 @@ export function SiteNav({ onLanding = false, current, onRetake }: { onLanding?: 
               </li>
             ))}
           </ul>
-          <Link className="btn btn-light" href={START} onClick={onRetake}>
+          <Link className="btn btn-light" href={START} onClick={retake}>
             {onRetake ? "Retake assessment" : "Start your assessment"}
             <ArrowRight className="ic" aria-hidden="true" />
           </Link>

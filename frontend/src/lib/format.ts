@@ -1,8 +1,16 @@
 // Rand formatting shared by the results components
 
+// Non-breaking space, so "R 10 522" never splits across lines
+const NBSP = String.fromCharCode(160);
+
 export function randFormat(value: number): string {
-  const amount = Math.round(Math.abs(value)).toLocaleString("en-ZA").replace(/,/g, " ");
-  return value < 0 ? `−R ${amount}` : `R ${amount}`;
+  const amount = Math.round(Math.abs(value)).toLocaleString("en-ZA").replace(/[,\s]/g, NBSP);
+  return value < 0 ? `−R${NBSP}${amount}` : `R${NBSP}${amount}`;
+}
+
+// Keeps "R 10 522" in server-written text on one line
+export function keepRandsTogether(text: string): string {
+  return text.replace(/R (?=\d)/g, `R${NBSP}`).replace(/(\d) (?=\d{3}\b)/g, `$1${NBSP}`);
 }
 
 export function rateFormat(value: number): string {

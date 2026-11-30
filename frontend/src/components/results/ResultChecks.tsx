@@ -36,7 +36,7 @@ function checks(scoring: ScoringResult, answers: QuestionnaireAnswers): Check[] 
     });
   } else if (scoring.first_home_finance_eligible === false) {
     Object.assign(fhf, {
-      status: "no",
+      status: "unknown",
       answer: "Not eligible",
       detail:
         answers.first_time_buyer === false

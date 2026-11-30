@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
+import { Play } from "lucide-react";
 import { gsap } from "gsap";
 import {
   ACESFilmicToneMapping,
@@ -23,16 +23,18 @@ import {
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import type { Verdict } from "@/lib/api-client";
+import type { RecommendationStrength, Verdict } from "@/lib/api-client";
 
 const MODEL = "/images/glasshouse/results-balance.glb";
 const RADIANS = Math.PI / 180;
 
-// Affordability checks can override the direction implied by the score.
-export function tiltFor(score: number, verdict: Verdict): number {
-  const distance = Math.min(30, Math.max(4, (Math.abs(score - 50) / 50) * 30));
-  if (verdict === "buy") return -distance;
-  if (verdict === "rent") return distance;
+// The tilt follows the verdict and how clear it is, not the raw score: the money checks
+// can turn a borderline score into a clear Rent, and the needle must say the same thing
+const STRENGTH_TILT: Record<RecommendationStrength, number> = { low: 9, moderate: 14, "moderate-high": 20, high: 26 };
+
+export function tiltFor(score: number, verdict: Verdict, strength: RecommendationStrength): number {
+  if (verdict === "buy") return -STRENGTH_TILT[strength];
+  if (verdict === "rent") return STRENGTH_TILT[strength];
   return Math.max(-3, Math.min(3, -((score - 50) / 50) * 30));
 }
 
@@ -77,11 +79,19 @@ function disposeModel(model: Object3D) {
   });
 }
 
-export default function HeroScale({ score, verdict }: { score: number; verdict: Verdict }) {
+export default function HeroScale({
+  score,
+  verdict,
+  strength,
+}: {
+  score: number;
+  verdict: Verdict;
+  strength: RecommendationStrength;
+}) {
   const surface = useRef<HTMLDivElement>(null);
   const restart = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
-  const tilt = tiltFor(score, verdict);
+  const tilt = tiltFor(score, verdict, strength);
   const leaning = verdict === "buy" ? "towards Buy" : verdict === "rent" ? "towards Rent" : "within the close-call band";
 
   useEffect(() => {
@@ -239,8 +249,9 @@ export default function HeroScale({ score, verdict }: { score: number; verdict: 
   return (
     <figure className="scale-stage">
       {status === "ready" && (
-        <button type="button" onClick={() => restart.current?.()} aria-label="Replay the scale" title="Replay the scale" className="bal-replay scale-replay">
-          <RotateCcw width={16} height={16} aria-hidden="true" />
+        <button type="button" onClick={() => restart.current?.()} title="Play the scale animation again; your result stays" className="bal-replay scale-replay">
+          <Play width={14} height={14} aria-hidden="true" />
+          Replay
         </button>
       )}
       <div className="scale-visual" role="img" aria-label={`Balance scale tipped ${leaning}`}>

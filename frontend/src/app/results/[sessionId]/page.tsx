@@ -28,7 +28,7 @@ import {
   explain,
   getResults,
 } from "@/lib/api-client";
-import { randFormat, rateFormat } from "@/lib/format";
+import { keepRandsTogether, randFormat, rateFormat } from "@/lib/format";
 
 // 0.05 -> "5%"
 const pct = (share: number) => `${Number((share * 100).toFixed(2))}%`;
@@ -79,7 +79,10 @@ function heldBackReasons(scoring: ScoringResult, takeHome: number): string[] {
 function paybackSentence(scoring: ScoringResult, plan: number): string {
   const year = scoring.projection.break_even_year;
   if (year === null) return "At these numbers, buying doesn't pull ahead of renting within 30 years.";
-  if (year <= plan) return `Buying pulls ahead of renting in year ${year}, within the ${plan} years you plan to stay.`;
+  if (year <= plan)
+    return `Buying pulls ahead of renting in year ${year}, within the ${plan} years you plan to stay.${
+      scoring.verdict === "buy" ? "" : " That alone isn't enough: buying also has to fit your monthly budget and savings."
+    }`;
   return `Buying only pulls ahead in year ${year}, after the ${plan} years you plan to stay. If you moved before then, renting would have left you better off.`;
 }
 
@@ -298,7 +301,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
             <div data-sec="verdict">
               <RecommendationHero scoring={scoring} />
             </div>
-            <div data-sec="checks">
+            <div data-sec="checks" id="breakdown" className="scroll-mt-6">
               <ResultChecks scoring={scoring} answers={answers} />
             </div>
 
@@ -354,7 +357,7 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
             >
               {explanation ? (
                 <div className="max-w-prose space-y-4">
-                  <p className="leading-7 text-on-surface">{explanation.summary}</p>
+                  <p className="leading-7 text-on-surface">{keepRandsTogether(explanation.summary)}</p>
                   {explanation.key_reasons.length > 0 && (
                     <ul className="space-y-2">
                       {explanation.key_reasons.map((reason) => (
@@ -362,14 +365,14 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
                           <span aria-hidden className="text-on-surface-variant">
                             •
                           </span>
-                          <span>{reason}</span>
+                          <span>{keepRandsTogether(reason)}</span>
                         </li>
                       ))}
                     </ul>
                   )}
                   {explanation.next_step && (
                     <p className="border-t border-forest-line pt-4 text-sm leading-6 text-on-surface-variant">
-                      {explanation.next_step}
+                      {keepRandsTogether(explanation.next_step)}
                     </p>
                   )}
                 </div>
