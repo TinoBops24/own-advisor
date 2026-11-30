@@ -32,9 +32,9 @@ export default function CurrencyInput({
 
   return (
     <label className="block">
-      <span className="font-mono text-label-caps uppercase text-on-surface-variant">{label}</span>
-      <span className="mt-2 flex items-center gap-3 rounded border border-outline-variant bg-surface px-4 py-3 focus-within:border-primary">
-        {prefix && <span className="font-mono text-data-md text-on-surface-variant">{prefix}</span>}
+      <span className="text-sm font-semibold text-forest-900">{label}</span>
+      <span className="mt-2 flex h-[58px] items-center gap-3 rounded-xl bg-white px-4 ring-1 ring-inset ring-[#9AA8A1] transition-shadow focus-within:ring-2 focus-within:ring-forest-700">
+        {prefix && <span className="text-xl font-semibold text-forest-muted">{prefix}</span>}
         <input
           type="text"
           inputMode="numeric"
@@ -42,7 +42,7 @@ export default function CurrencyInput({
           value={value === null ? "" : formatWithSpaces(value)}
           onChange={handleChange}
           placeholder="0"
-          className="w-full bg-transparent font-mono text-data-md text-on-surface outline-none placeholder:text-on-surface-variant/50"
+          className="w-full bg-transparent text-2xl font-medium tabular-nums tracking-[-0.01em] text-forest-900 outline-none placeholder:text-forest-muted/50"
         />
         {suffix && (
           <span className="shrink-0 text-sm text-on-surface-variant">{suffix}</span>

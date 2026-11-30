@@ -4,7 +4,8 @@
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
-import AppHeader from "@/components/layout/AppHeader";
+import AnswersSoFar from "@/components/questionnaire/AnswersSoFar";
+import QuestionnaireHeader from "@/components/questionnaire/QuestionnaireHeader";
 import QuestionScreen from "@/components/questionnaire/QuestionScreen";
 import CurrencyInput from "@/components/questionnaire/CurrencyInput";
 import DebtEditor from "@/components/questionnaire/DebtEditor";
@@ -86,7 +87,7 @@ function QuestionField({
     case "text":
       return (
         <label className="block">
-          <span className="font-mono text-label-caps uppercase text-on-surface-variant">{question.inputLabel}</span>
+          <span className="text-sm font-semibold text-forest-900">{question.inputLabel}</span>
           <input
             type="text"
             autoFocus
@@ -94,7 +95,7 @@ function QuestionField({
             value={answers[question.field] as string}
             onChange={(event) => setAnswer(question.field, event.target.value)}
             placeholder={question.placeholder}
-            className="mt-2 w-full rounded border border-outline-variant bg-surface px-4 py-3 text-body-lg text-on-surface outline-none placeholder:text-on-surface-variant/50 focus:border-primary"
+            className="mt-2 h-[58px] w-full rounded-xl bg-white px-4 text-lg text-forest-900 outline-none ring-1 ring-inset ring-[#9AA8A1] placeholder:text-forest-muted/50 focus:ring-2 focus:ring-forest-700"
           />
         </label>
       );
@@ -157,14 +158,17 @@ export default function AssessmentPage({
   }
 
   return (
-    <>
-      <AppHeader
-        showProgress
+    <div className="flex min-h-screen flex-col bg-forest-canvas">
+      <QuestionnaireHeader
         currentStep={question.step}
         questionIndexInStep={questionIndexWithinStep(question)}
         questionsInStep={questionsInStep(question.step)}
+        note={`Question ${index} of ${TOTAL_QUESTIONS}`}
       />
       <QuestionScreen
+        step={question.step}
+        category={question.category}
+        aside={<AnswersSoFar step={question.step} answers={state.answers} />}
         headline={headlineFor(question, state.answers)}
         subtext={subtextFor(question, state.answers)}
         whyWeAsk={question.whyWeAsk}
@@ -176,6 +180,6 @@ export default function AssessmentPage({
       >
         <QuestionField question={question} answers={state.answers} setAnswer={setAnswer} />
       </QuestionScreen>
-    </>
+    </div>
   );
 }

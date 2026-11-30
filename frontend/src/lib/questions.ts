@@ -120,7 +120,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "The amount that reaches your account after tax and other salary deductions.",
     whyWeAsk:
       "we use the money you actually receive to calculate what remains after your monthly commitments.",
-    inputLabel: "NET MONTHLY INCOME (ZAR)",
+    inputLabel: "Net monthly income (ZAR)",
     suffix: "/ month",
   },
   {
@@ -133,7 +133,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "Before tax, for everyone who would be on the bond together.",
     whyWeAsk:
       "banks usually keep a bond repayment within 30% of gross income, and the First Home Finance subsidy is based on household income.",
-    inputLabel: "GROSS HOUSEHOLD INCOME (ZAR)",
+    inputLabel: "Gross household income (ZAR)",
     suffix: "/ month",
   },
   {
@@ -144,7 +144,7 @@ export const QUESTIONS: QuestionDef[] = [
     type: "toggle",
     headline: "Would this be your first home?",
     whyWeAsk: "first-time buyers may qualify for the government's First Home Finance subsidy.",
-    inputLabel: "FIRST HOME",
+    inputLabel: "First home",
   },
   {
     index: 4,
@@ -156,7 +156,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "Choose the option that matches your current living arrangement.",
     whyWeAsk:
       "this gives context to your recommendation without adding another rent or mortgage amount.",
-    inputLabel: "CURRENT LIVING ARRANGEMENT",
+    inputLabel: "Current living arrangement",
   },
   {
     index: 5,
@@ -178,7 +178,7 @@ export const QUESTIONS: QuestionDef[] = [
     },
     whyWeAsk:
       "comparing what you pay today with a bond or a similar rental shows how much your monthly housing cost would actually change.",
-    inputLabel: "CURRENT HOUSING COST (ZAR)",
+    inputLabel: "Current housing cost (ZAR)",
     suffix: "/ month",
     allowZero: true,
   },
@@ -192,7 +192,7 @@ export const QUESTIONS: QuestionDef[] = [
     type: "currency",
     headline: "What's the purchase price of the home you're considering?",
     whyWeAsk: "the price sets the transfer duty, attorney fees, the bond and the upkeep allowance.",
-    inputLabel: "PURCHASE PRICE (ZAR)",
+    inputLabel: "Purchase price (ZAR)",
   },
   {
     index: 7,
@@ -203,7 +203,7 @@ export const QUESTIONS: QuestionDef[] = [
     headline: "Where is the home?",
     subtext: "Suburb and city is enough. You can leave this blank.",
     whyWeAsk: "it lets your results link straight to homes for sale and to rent in that area.",
-    inputLabel: "SUBURB AND CITY",
+    inputLabel: "Suburb and city",
     placeholder: "e.g. Randburg, Johannesburg",
     optional: true,
   },
@@ -216,7 +216,7 @@ export const QUESTIONS: QuestionDef[] = [
     headline: "What type of home is it?",
     whyWeAsk:
       "a sectional title home has a monthly levy, which usually covers building insurance; a freehold house usually doesn't.",
-    inputLabel: "TYPE OF HOME",
+    inputLabel: "Type of home",
     options: [
       { value: "sectional_title", title: "Sectional title", description: "A flat, or a townhouse in a complex" },
       { value: "freehold", title: "Freehold", description: "A house on its own plot" },
@@ -231,7 +231,7 @@ export const QUESTIONS: QuestionDef[] = [
     headline: "What is the monthly levy?",
     subtext: "It's on the property listing. Enter 0 if there's none, as with most freehold houses.",
     whyWeAsk: "the levy is part of the monthly cost of owning, on top of the bond.",
-    inputLabel: "MONTHLY LEVY (ZAR)",
+    inputLabel: "Monthly levy (ZAR)",
     suffix: "/ month",
     allowZero: true,
   },
@@ -245,7 +245,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "Most listings show them. Leave blank if you don't know and we'll estimate them.",
     whyWeAsk:
       "rates differ between municipalities, so the real figure is better than our estimate from the price.",
-    inputLabel: "MONTHLY RATES (ZAR)",
+    inputLabel: "Monthly rates (ZAR)",
     suffix: "/ month",
     allowZero: true,
     optional: true,
@@ -261,7 +261,7 @@ export const QUESTIONS: QuestionDef[] = [
       "Look up a few homes like this one for rent on Property24 or Private Property. Rent only; owners pay water and electricity too.",
     whyWeAsk:
       "comparing the same home bought or rented is the only fair comparison. Your rent budget wouldn't be like-for-like.",
-    inputLabel: "RENT FOR A SIMILAR HOME (ZAR)",
+    inputLabel: "Rent for a similar home (ZAR)",
     suffix: "/ month",
   },
 
@@ -276,7 +276,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "Your savings, leaving out the emergency fund you want to keep.",
     whyWeAsk:
       "transfer and bond costs are paid from this first. Only what's left becomes your deposit.",
-    inputLabel: "SAVINGS FOR BUYING (ZAR)",
+    inputLabel: "Savings for buying (ZAR)",
     allowZero: true,
   },
   {
@@ -289,7 +289,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "Include groceries, transport and day-to-day costs. Exclude housing and debt repayments.",
     whyWeAsk:
       "keeping housing and debt separate prevents us from subtracting the same expense twice.",
-    inputLabel: "MONTHLY LIVING COSTS (ZAR)",
+    inputLabel: "Monthly living costs (ZAR)",
     suffix: "/ month",
     allowZero: true,
   },
@@ -304,7 +304,7 @@ export const QUESTIONS: QuestionDef[] = [
       "Add each monthly repayment and how long it has left. Include a current mortgage only if it will continue after you move.",
     whyWeAsk:
       "repayments reduce the money available each month, while the remaining term shows when that cash may become available again.",
-    inputLabel: "EXISTING DEBTS",
+    inputLabel: "Existing debts",
   },
 
   // Step 4: your plans
@@ -318,7 +318,7 @@ export const QUESTIONS: QuestionDef[] = [
     subtext: "Buying has large once-off costs, so it usually takes years to pay off.",
     whyWeAsk:
       "we work out the year buying pulls ahead of renting and check whether you'd still be living there.",
-    inputLabel: "TIME HORIZON",
+    inputLabel: "Time horizon",
     suffix: "years",
   },
   {
@@ -329,7 +329,7 @@ export const QUESTIONS: QuestionDef[] = [
     type: "choice",
     headline: "How are you employed?",
     whyWeAsk: "banks look at employment type when they decide whether to approve a bond.",
-    inputLabel: "EMPLOYMENT",
+    inputLabel: "Employment",
     options: [
       { value: "permanent", title: "Permanent", description: "A permanent salaried job" },
       { value: "contract", title: "Contract", description: "A fixed-term or renewable contract" },
@@ -345,7 +345,7 @@ export const QUESTIONS: QuestionDef[] = [
     headline: "If your bond repayment went up by R1 000 next year, what would you do?",
     whyWeAsk:
       "interest rates change over the life of a bond, and a rise lands straight on your monthly budget.",
-    inputLabel: "IF RATES ROSE",
+    inputLabel: "If rates rose",
     options: [
       { value: "cover", title: "Cover it without changing much" },
       { value: "cut_back", title: "Cut back on other spending" },
@@ -356,6 +356,9 @@ export const QUESTIONS: QuestionDef[] = [
 
 export const TOTAL_QUESTIONS = QUESTIONS.length;
 export const TOTAL_STEPS = 5;
+
+// Step 5 is the optional bank statement on /upload
+export const STEP_NAMES = ["About you", "The home", "Your money", "Your plans", "Bank statement"];
 
 export function questionByIndex(index: number): QuestionDef | undefined {
   return QUESTIONS.find((question) => question.index === index);
