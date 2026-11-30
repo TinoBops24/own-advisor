@@ -464,7 +464,8 @@ def facts_kwargs(
         debt=_rand(result.total_monthly_debt),
         living=_rand(result.effective_living_expenses),
         income=_rand(questionnaire.net_monthly_income),
-        rent_target=_rand(result.target_rent),
+        rent_target=_rand(result.target_rent)
+        + (" (estimated from the price; not given)" if result.rent_estimated else ""),
         years=questionnaire.time_horizon_years,
         employment=EMPLOYMENT_TEXT[questionnaire.employment_type],
         rate_rise=RATE_RISE_TEXT[questionnaire.rate_rise_response],

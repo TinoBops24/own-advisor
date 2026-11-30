@@ -138,7 +138,12 @@ function Breakdown({
     { label: "Total if you buy", value: randFormat(own.total), total: true },
   ];
   const renting: Metric[] = [
-    { label: "Rent for a similar home", value: randFormat(scoring.target_rent), tip: TIPS.similarRent },
+    {
+      label: "Rent for a similar home",
+      value: randFormat(scoring.target_rent),
+      tip: TIPS.similarRent,
+      note: scoring.rent_estimated ? "Our estimate, as you didn't enter it" : undefined,
+    },
     { label: "Total if you rent", value: randFormat(scoring.target_rent), total: true },
   ];
 
@@ -437,19 +442,15 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
 
             <div data-sec="factors">
               <Disclosure summary="How we weighed it up" desc="The four things behind your result, each scored out of 100.">
-                <div className="flex flex-col gap-4">
+                <div className="grid gap-3 md:grid-cols-2">
                   {FACTOR_LABELS.map(([key, label, weight]) => (
-                    <FactorStatBar
-                      key={key}
-                      label={label}
-                      score={scoring.factor_scores[key]}
-                      hint={`Counts for ${weight}% of the overall score`}
-                    />
+                    <FactorStatBar key={key} label={label} score={scoring.factor_scores[key]} weight={weight} />
                   ))}
                 </div>
                 <div className="mt-5 flex flex-wrap items-start justify-between gap-3 border-t border-forest-line pt-4">
-                  <p className="max-w-prose text-sm leading-6 text-on-surface-variant">
-                    Together they give an overall score of {scoring.composite_score} out of 100. Over 55 leans towards
+                  <p className="max-w-prose text-sm leading-6 text-forest-muted">
+                    Together they give an overall score of{" "}
+                    <strong className="font-semibold tabular-nums text-forest-900">{scoring.composite_score} out of 100</strong>. Over 55 leans towards
                     buying and under 45 towards renting. A buying score still has to pass the money checks above.{" "}
                     <Link href="/methodology" className="font-semibold text-forest-700 underline">
                       Read the full method

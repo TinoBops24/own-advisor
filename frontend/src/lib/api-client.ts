@@ -96,6 +96,7 @@ export interface ScoringResult {
   total_monthly_debt: number;
   current_housing_cost: number;
   target_rent: number;
+  rent_estimated?: boolean;
   declared_living_expenses: number;
   effective_living_expenses: number;
   declared_outflow: number;

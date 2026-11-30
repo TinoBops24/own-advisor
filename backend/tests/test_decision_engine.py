@@ -466,3 +466,9 @@ def test_debt_term_validation_and_nested_serialization():
             "ongoing": False,
         }
     ]
+
+
+def test_blank_rent_is_estimated_from_the_price():
+    result = compute_score("session", questionnaire(max_rent_utilities=None, purchase_price=1_500_000))
+    assert result.rent_estimated
+    assert result.target_rent == pytest.approx(1_500_000 * 0.08 / 12, abs=0.01)

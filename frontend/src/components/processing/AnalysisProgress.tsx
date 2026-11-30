@@ -15,13 +15,13 @@ interface AnalysisProgressProps {
 export default function AnalysisProgress({ stages, percentComplete }: AnalysisProgressProps) {
   return (
     <div aria-live="polite">
-      <div className="flex justify-between font-mono text-label-caps uppercase text-on-surface-variant">
+      <div className="flex justify-between text-[13px] font-semibold text-forest-900">
         <span>Analysing</span>
-        <span>{Math.round(percentComplete)}%</span>
+        <span className="tabular-nums">{Math.round(percentComplete)}%</span>
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-highest">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-forest-line">
         <div
-          className="h-full rounded-full bg-primary motion-safe:transition-all motion-safe:duration-500"
+          className="h-full rounded-full bg-forest-400 motion-safe:transition-all motion-safe:duration-500"
           style={{ width: `${percentComplete}%` }}
         />
       </div>
@@ -29,19 +29,19 @@ export default function AnalysisProgress({ stages, percentComplete }: AnalysisPr
         {stages.map((stage) => (
           <li key={stage.label} className="flex items-center gap-3">
             <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full ${
+              className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full ${
                 stage.status === "complete"
-                  ? "bg-primary text-on-primary"
+                  ? "bg-forest-400 text-forest-900"
                   : stage.status === "active"
-                    ? "border-2 border-primary motion-safe:animate-pulse"
-                    : "border-2 border-outline-variant"
+                    ? "ring-2 ring-inset ring-forest-400 motion-safe:animate-pulse"
+                    : "bg-white ring-1 ring-inset ring-forest-line"
               }`}
             >
-              {stage.status === "complete" && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+              {stage.status === "complete" && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
             </span>
             <span
               className={
-                stage.status === "pending" ? "text-on-surface-variant" : "text-on-surface"
+                `text-[15px] ${stage.status === "pending" ? "text-forest-muted" : stage.status === "active" ? "font-semibold text-forest-900" : "text-forest-900"}`
               }
             >
               {stage.label}

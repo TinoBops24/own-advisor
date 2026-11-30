@@ -12,7 +12,7 @@ CREATE TABLE sessions (
     location VARCHAR(120) NULL,
     job_city_stability BOOLEAN NULL,
     time_horizon NUMERIC(4, 1) NOT NULL,
-    max_rent_utilities NUMERIC(12, 2) NOT NULL,
+    max_rent_utilities NUMERIC(12, 2) NULL,
     risk_appetite SMALLINT NULL,
     employment_type VARCHAR(20) NULL,
     rate_rise_response VARCHAR(20) NULL,

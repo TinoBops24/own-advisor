@@ -76,7 +76,9 @@ class QuestionnaireCreate(BaseModel):
     employment_type: EmploymentType
     time_horizon_years: float = Field(..., ge=0, le=50, description="Years the user plans to stay in the home")
     # Name kept from the first schema; it now holds the rent of a home like the one being bought
-    max_rent_utilities: float = Field(..., gt=0, description="Monthly rent for a similar home in the same area")
+    max_rent_utilities: float | None = Field(
+        None, gt=0, description="Monthly rent for a similar home in the same area; estimated from the price when blank"
+    )
     rate_rise_response: RateRiseResponse
     # Optional in the API so older sessions still load; the questionnaire asks for them, and the
     # engine marks the checks that need them as not checked when they are missing
