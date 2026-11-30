@@ -191,7 +191,6 @@
 /* privacy */
 .site .draft { display: flex; gap: 12px; margin-top: 48px; padding: 14px 18px; border-radius: var(--box); background: var(--canvas); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; color: #3D4A44; }
 .site .draft .ic { color: var(--deep); margin-top: 2px; }
-.site .ph { padding: 0 4px; border-radius: 4px; background: var(--tint); color: var(--deep); font-weight: 600; font-size: .92em; }
 .site .never { margin-top: 24px; padding: 22px 24px; border-radius: var(--page); background: var(--canvas); }
 .site .never h3 { margin: 0; display: flex; align-items: center; gap: 10px; }
 .site .never h3 .ic { color: var(--deep); }

@@ -1,4 +1,4 @@
-// Terms of use. DRAFT: [BRACKETS] still need filling and legal review.
+// Terms of use draft. Confirm operator details and liability wording before launch.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,9 +19,6 @@ const TOC = [
   { id: "liability", label: "Limits on our liability" },
   { id: "changes", label: "Changes to these terms and which law applies" },
 ];
-
-// An item still to be filled in before launch
-const Todo = ({ children }: { children: string }) => <span className="ph">[{children}]</span>;
 
 function Section({ id, n, title, children }: { id: string; n: number; title: string; children: React.ReactNode }) {
   return (
@@ -52,16 +49,13 @@ export default function TermsPage() {
       <p className="draft">
         <Info className="ic" aria-hidden="true" />
         <span>
-          <strong>Draft.</strong> Items in <span className="ph">[brackets]</span> still need to be completed, and these
-          terms need legal review before launch.
+          <strong>Draft.</strong> These terms need legal review before launch.
         </span>
       </p>
 
       <Section id="operator" n={1} title="Who runs the service">
         <dl className="defs">
           <div><dt>Operator</dt><dd>{OPERATOR}</dd></div>
-          <div><dt>Registration number</dt><dd><Todo>REGISTRATION NUMBER, IF ANY</Todo></dd></div>
-          <div><dt>Address</dt><dd><Todo>ADDRESS</Todo></dd></div>
           <div><dt>Contact</dt><dd><a href={`mailto:${EMAIL}`}>{EMAIL}</a></dd></div>
         </dl>
       </Section>
@@ -117,7 +111,7 @@ export default function TermsPage() {
         <p>
           We work to keep the service accurate and available, but provide it as is. To the extent the law allows, we
           are not liable for decisions you make or losses you suffer from relying on its results. Nothing in these
-          terms limits rights you have under the Consumer Protection Act. <Todo>LEGAL REVIEW: CONFIRM WORDING</Todo>
+          terms limits rights you have under the Consumer Protection Act.
         </p>
       </Section>
 
@@ -125,7 +119,7 @@ export default function TermsPage() {
         <dl className="defs">
           <div><dt>Changes</dt><dd>We may update the service or these terms. The version on this page applies when you use the service.</dd></div>
           <div><dt>Governing law</dt><dd>These terms are governed by the laws of South Africa.</dd></div>
-          <div><dt>Last updated</dt><dd><Todo>DATE</Todo></dd></div>
+          <div><dt>Last updated</dt><dd><time dateTime="2026-11-30">30 November 2026</time></dd></div>
         </dl>
       </Section>
     </SitePage>

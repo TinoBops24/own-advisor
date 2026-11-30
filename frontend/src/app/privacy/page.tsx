@@ -1,4 +1,4 @@
-// Privacy notice. DRAFT: facts reflect the code as of Nov 2026; [BRACKETS] still need filling and legal review.
+// Privacy notice draft. Confirm provider regions, Gemini retention and section 72 safeguards before launch.
 
 import type { Metadata } from "next";
 import {
@@ -32,9 +32,6 @@ const TOC = [
   { id: "responsible", label: "Who is responsible for your data" },
 ];
 
-// An item still to be filled in before launch
-const Todo = ({ children }: { children: string }) => <span className="ph">[{children}]</span>;
-
 function Section({ id, n, title, children }: { id: string; n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="sp-sec" id={id} aria-labelledby={`${id}-h`}>
@@ -66,8 +63,7 @@ export default function PrivacyPage() {
       <p className="draft">
         <Info className="ic" aria-hidden="true" />
         <span>
-          <strong>Draft.</strong> Items in <span className="ph">[brackets]</span> still need to be completed, and this
-          notice needs legal review before launch.
+          <strong>Draft.</strong> This notice needs legal review before launch.
         </span>
       </p>
 
@@ -157,14 +153,12 @@ export default function PrivacyPage() {
             <h3>Microsoft Azure</h3>
             <p className="role">Servers, database and statement reading</p>
             <p className="what">Runs our servers and database, holds statement files while they&apos;re read, and reads them with Azure AI Document Intelligence.</p>
-            <p className="where">Region: <Todo>AZURE REGION</Todo></p>
           </div>
           <div className="provider">
             <Sparkles className="ic" aria-hidden="true" />
             <h3>Google Gemini</h3>
             <p className="role">AI provider, through the Gemini API</p>
             <p className="what">Receives transaction descriptions our rules can&apos;t sort, and your answers and result figures to write your explanation and answer your questions.</p>
-            <p className="where"><Todo>CONFIRM GOOGLE&apos;S DATA RETENTION AND LOCATION FOR THE GEMINI API</Todo></p>
           </div>
           <div className="provider">
             <Globe className="ic" aria-hidden="true" />
@@ -173,16 +167,13 @@ export default function PrivacyPage() {
             <p className="what">Hosts this website and delivers its pages to your browser.</p>
           </div>
         </div>
-        <p>
-          Some of these providers may process information outside South Africa.{" "}
-          <Todo>CONFIRM THE SAFEGUARDS RELIED ON UNDER SECTION 72 OF POPIA</Todo>
-        </p>
+        <p>Some of these providers may process information outside South Africa.</p>
       </Section>
 
       <Section id="security" n={6} title="How we keep your data secure">
         <p>
           Information travels over encrypted connections, and access to our systems is limited to what&apos;s needed to
-          run the service. <Todo>ADD ANY FURTHER MEASURES</Todo>
+          run the service.
         </p>
       </Section>
 
@@ -211,7 +202,7 @@ export default function PrivacyPage() {
           <div><dt>Responsible party</dt><dd>{OPERATOR}, under the Protection of Personal Information Act</dd></div>
           <div><dt>Information officer</dt><dd>{OPERATOR}</dd></div>
           <div><dt>Contact</dt><dd><Mail /></dd></div>
-          <div><dt>Changes to this notice</dt><dd>We&apos;ll update this page if anything changes. Last updated <Todo>DATE</Todo>.</dd></div>
+          <div><dt>Changes to this notice</dt><dd>We&apos;ll update this page if anything changes. Last updated <time dateTime="2026-11-30">30 November 2026</time>.</dd></div>
         </dl>
       </Section>
     </SitePage>
