@@ -1,0 +1,118 @@
+﻿.results-header.gh {
+  background: #f8faf8;
+  border-bottom: 1px solid #e1e9e3;
+}
+
+.results-header.gh .nav { max-width: 90rem; padding-block: 1rem; }
+.results-header.gh .nav .brand,
+.results-header.gh .nav .links a { color: var(--forest); }
+.results-header.gh .nav .btn-quiet {
+  color: var(--forest);
+  background: rgba(255,255,255,.7);
+  box-shadow: inset 0 0 0 1px #cbd7ce;
+}
+.results-header.gh .nav .btn-quiet:hover { background: var(--tint); }
+
+.results-canvas {
+  background: #fff;
+  background-image: linear-gradient(#f5f8f6, #fff 36rem);
+}
+
+.recommendation-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #d7e3db;
+  border-radius: 1.5rem;
+  background: #f5f8f5;
+  box-shadow: inset 0 1px 0 white, 0 1.5rem 3rem -2.2rem #42665670, 0 2px 5px #1a3d2c0a;
+}
+
+.recommendation-glass::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background: linear-gradient(100deg, #fcfdfb 10%, #f5f9f5d9 55%, #f5f9f57d),
+    url("/images/glasshouse/d1-interior.jpg") center 48% / cover;
+  opacity: .64;
+}
+
+.recommendation-body {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  padding: clamp(1.25rem, 3vw, 3rem);
+}
+
+.recommendation-copy { min-width: 0; }
+.recommendation-label { font-size: .875rem; color: #315e4d; font-weight: 650; }
+.recommendation-title {
+  color: #112c22;
+  font: 400 clamp(2.4rem, 4.1vw, 4rem)/1.04 var(--font-manrope), Manrope, system-ui, sans-serif;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+.scale-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem .5rem .25rem;
+  border: 1px solid #ffffffdb;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #ffffffd9, #f4f8f2b5);
+  backdrop-filter: blur(13px);
+  box-shadow: inset 0 1px 1px white, 0 0 0 1px #375f4924, 0 15px 28px -20px #173e2d77;
+}
+
+.scale-stage svg[role="img"] { display: block; }
+.scale-replay {
+  position: absolute;
+  z-index: 1;
+  top: .55rem;
+  right: .55rem;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid #d6dfd7;
+  border-radius: .5rem;
+  background: #ffffffb5;
+  color: #315e4d;
+}
+@media (prefers-reduced-motion: no-preference) { .scale-replay { display: grid; } }
+.scale-replay:hover { background: white; }
+.scale-replay:focus-visible { outline: 2px solid #315e4d; outline-offset: 2px; }
+
+.recommendation-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid #d7e3db;
+  background: #ffffffc4;
+  backdrop-filter: blur(16px);
+}
+
+.recommendation-figure {
+  min-width: 0;
+  padding: 1.125rem clamp(1.25rem, 3vw, 3rem);
+}
+.recommendation-figure + .recommendation-figure { border-inline-start: 1px solid #d7e3db; }
+
+@media (max-width: 47.99rem) {
+  .recommendation-body { grid-template-columns: 1fr; }
+  .scale-stage { margin-top: .5rem; }
+  .recommendation-figures { grid-template-columns: 1fr; }
+  .recommendation-figure { padding-block: .85rem; }
+  .recommendation-figure + .recommendation-figure { border-inline-start: 0; border-top: 1px solid #d7e3db; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .recommendation-glass::before { display: none; }
+  .scale-stage, .recommendation-figures { background: white; backdrop-filter: none; }
+}
+
+/* Restart completed CSS animations when replay removes and reapplies the animation names. */
+.balance-reset :is(.bal-beam, .bal-hang-l, .bal-hang-r, .bal-drop-buy, .bal-drop-rent, .bal-read) { animation: none; }
