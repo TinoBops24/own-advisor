@@ -264,7 +264,7 @@ export default function ResultsChat({
           value={draft}
           onChange={setDraft}
           onSubmit={(value) => void send(value)}
-          placeholder="Ask about any figure, e.g. why Buy?"
+          placeholder="Ask about any figure on this page"
           isDisabled={busy}
           density="compact"
           status={error ? { type: "error", message: error } : undefined}

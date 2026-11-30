@@ -124,7 +124,18 @@ export default function BreakEvenChart({
           {cross && (
             <g>
               <circle cx={cross.cx} cy={cross.cy} r="5.5" fill="#fff" stroke="#101413" strokeWidth="2" />
-              <text x={cross.cx - 8} y={cross.cy - 12} textAnchor="end" fontSize="12" fontWeight="700" fill="#101413">
+              <text
+                x={cross.cx - L > 190 ? cross.cx - 8 : cross.cx + 10}
+                y={cross.cy - 12}
+                textAnchor={cross.cx - L > 190 ? "end" : "start"}
+                fontSize="12"
+                fontWeight="700"
+                fill="#101413"
+                stroke="#fff"
+                strokeWidth="4"
+                strokeLinejoin="round"
+                paintOrder="stroke"
+              >
                 Buying pulls ahead, year {breakEven}
               </text>
             </g>
