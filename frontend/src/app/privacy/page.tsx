@@ -6,7 +6,6 @@ import {
   Cookie,
   FileUp,
   Globe,
-  Info,
   Minus,
   Server,
   Sparkles,
@@ -60,13 +59,6 @@ export default function PrivacyPage() {
       ]}
       toc={TOC}
     >
-      <p className="draft">
-        <Info className="ic" aria-hidden="true" />
-        <span>
-          <strong>Draft.</strong> This notice needs legal review before launch.
-        </span>
-      </p>
-
       <Section id="journey" n={1} title="What happens to your data, step by step">
         <p>From your first answer to deletion, this is everything that happens to the information you give us.</p>
         <ol className="flow kept-col">

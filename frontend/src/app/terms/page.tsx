@@ -2,7 +2,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Calculator, Check, FileText, Info, Landmark } from "lucide-react";
+import { Calculator, Check, FileText, Landmark } from "lucide-react";
 import SitePage from "@/components/site/SitePage";
 
 export const metadata: Metadata = { title: "Terms of use · Buy or Rent Advisor" };
@@ -46,13 +46,6 @@ export default function TermsPage() {
       ]}
       toc={TOC}
     >
-      <p className="draft">
-        <Info className="ic" aria-hidden="true" />
-        <span>
-          <strong>Draft.</strong> These terms need legal review before launch.
-        </span>
-      </p>
-
       <Section id="operator" n={1} title="Who runs the service">
         <dl className="defs">
           <div><dt>Operator</dt><dd>{OPERATOR}</dd></div>
