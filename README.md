@@ -29,3 +29,5 @@ npm run dev
 ```
 
 > Buy or Rent Advisor is a decision-support tool and does not constitute financial advice or home-loan approval.
+
+© 2026 Tinomudai Bopoto. All rights reserved.

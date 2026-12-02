@@ -120,7 +120,7 @@ export function SiteFooterGlass({ onLanding = false, current }: { onLanding?: bo
       </div>
       <div className="w">
         <div className="legal">
-          <p>Buy or Rent Advisor is a decision aid, not financial advice, and is not a registered financial services provider. © 2026</p>
+          <p>Buy or Rent Advisor is a decision aid, not financial advice, and is not a registered financial services provider. © 2026 Tinomudai Bopoto</p>
         </div>
       </div>
     </footer>
