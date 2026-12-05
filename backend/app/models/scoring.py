@@ -10,6 +10,9 @@ from app.config import (
     INVESTMENT_RETURN,
     OWNER_COST_GROWTH,
     RENT_GROWTH,
+    SAVINGS_PLAN_MAX_MONTHS,
+    SAVINGS_REAL_RETURN,
+    SAVINGS_SUGGESTED_SHARE,
     SELLING_COSTS_SHARE,
 )
 from app.models.questionnaire import QuestionnaireCreate
@@ -122,6 +125,23 @@ class WealthProjection(BaseModel):
     selling_costs_share: float = SELLING_COSTS_SHARE
 
 
+class SavingsPlan(BaseModel):
+    # How long saving takes to make buying fit; only set when it doesn't fit yet
+    # "Fits" means the once-off costs are covered, the monthly costs fit, and the
+    # repayment is within what banks usually allow; the other factors may still favour renting
+
+    # Savings needed; None when no amount of saving makes this home fit
+    target_savings: float | None
+    current_savings: float
+    # Left each month after living costs, debt and current housing
+    monthly_spare: float
+    real_return: float = SAVINGS_REAL_RETURN
+    suggested_share: float = SAVINGS_SUGGESTED_SHARE
+    max_months: int = SAVINGS_PLAN_MAX_MONTHS
+    # At the suggested share; None when it takes longer than max_months or can't be saved
+    suggested_months: int | None = None
+
+
 class ScoreRequest(BaseModel):
     session_id: str
 
@@ -180,6 +200,7 @@ class ScoringResult(BaseModel):
     projection: WealthProjection | None = None
     # True when buying pulls ahead within the planned stay
     pays_off_within_stay: bool = False
+    savings_plan: SavingsPlan | None = None
 
 
 class ExplainRequest(BaseModel):

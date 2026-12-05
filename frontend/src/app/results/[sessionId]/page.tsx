@@ -13,6 +13,7 @@ import MetricStrip, { Metric, MetricList } from "@/components/results/MetricStri
 import RecommendationHero from "@/components/results/RecommendationHero";
 import ResultChecks from "@/components/results/ResultChecks";
 import ResultsChat, { STARTERS } from "@/components/results/ResultsChat";
+import SavingsPlanCard from "@/components/results/SavingsPlanCard";
 import StatementInsights from "@/components/results/StatementInsights";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -380,6 +381,14 @@ export default function ResultsPage({ params }: { params: Promise<{ sessionId: s
                 <p className="leading-7 text-on-surface-variant">Loading the explanation…</p>
               )}
             </Card>
+
+            {scoring.savings_plan && (
+              <SavingsPlanCard
+                plan={scoring.savings_plan}
+                takeHome={scoring.declared_income}
+                action={<AskButton question="How long until I could afford to buy?" onAsk={askAbout} />}
+              />
+            )}
 
             <Breakdown scoring={scoring} answers={answers} onAsk={askAbout} />
 

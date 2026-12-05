@@ -30,3 +30,25 @@ export function longDate(iso: string): string {
 export function cashPosition(value: number): string {
   return value < 0 ? `Short by ${randFormat(Math.abs(value))}` : `${randFormat(value)} left`;
 }
+
+// Mirrors finance.months_to_save in the backend; null past `limit`
+export function savingsMonths(start: number, target: number, monthly: number, yearlyReturn: number, limit: number): number | null {
+  const rate = (1 + yearlyReturn) ** (1 / 12) - 1;
+  let balance = start;
+  for (let month = 0; month <= limit; month++) {
+    if (balance >= target) return month;
+    balance = balance * (1 + rate) + monthly;
+  }
+  return null;
+}
+
+// 15 -> "1 year and 3 months"
+export function durationFormat(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const parts = [
+    years ? `${years} year${years === 1 ? "" : "s"}` : "",
+    rest ? `${rest} month${rest === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
+  return parts.join(" and ") || "now";
+}

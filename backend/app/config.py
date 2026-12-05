@@ -99,6 +99,12 @@ OWNER_COST_GROWTH = 0.06  # levy, rates and maintenance
 INVESTMENT_RETURN = 0.09  # what the renter earns on money not spent on buying
 SELLING_COSTS_SHARE = 0.07  # agent's commission and other costs on resale
 
+# Savings timeline, in today's rand: income, costs and the price are assumed to rise
+# together, so only the savings' return above inflation counts
+SAVINGS_REAL_RETURN = 0.02  # a savings account or money market fund after inflation
+SAVINGS_SUGGESTED_SHARE = 0.5  # of the money left after current housing; keeps a buffer
+SAVINGS_PLAN_MAX_MONTHS = 360
+
 
 class Settings(BaseSettings):
     # Local .env or Azure app settings

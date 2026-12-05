@@ -245,3 +245,13 @@ def test_sessions_from_before_the_update_map_to_the_new_answers():
     new = SessionRow(employment_type="self_employed", rate_rise_response="cut_back")
     assert _employment(new) is EmploymentType.self_employed
     assert _rate_rise(new) is RateRiseResponse.cut_back
+
+
+def test_months_to_save():
+    from app.services.finance import months_to_save
+
+    assert months_to_save(10_000, 5_000, 1_000, 0.0, 360) == 0
+    assert months_to_save(0, 12_000, 1_000, 0.0, 360) == 12
+    # Interest shortens the wait: 120 months at 0%
+    assert months_to_save(0, 120_000, 1_000, 0.05, 360) < 120
+    assert months_to_save(0, 1_000_000, 100, 0.0, 360) is None

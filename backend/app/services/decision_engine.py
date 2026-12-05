@@ -2,6 +2,7 @@
 # LLM only explains output
 
 import logging
+import math
 
 from app.config import (
     BANK_REPAYMENT_LIMIT,
@@ -15,6 +16,9 @@ from app.config import (
     RATES_FALLBACK_SHARE,
     RENT_FALLBACK_YIELD,
     RENT_THRESHOLD,
+    SAVINGS_PLAN_MAX_MONTHS,
+    SAVINGS_REAL_RETURN,
+    SAVINGS_SUGGESTED_SHARE,
     WEIGHTS,
     settings,
 )
@@ -28,6 +32,7 @@ from app.models.scoring import (
     OwnershipCosts,
     RateStress,
     RecommendationStrength,
+    SavingsPlan,
     ScoringResult,
     Verdict,
     WealthProjection,
@@ -167,6 +172,7 @@ def compute_score(
     questionnaire: QuestionnaireCreate,
     statement_monthly_debt: float | None = None,
     statement_profile: StatementProfile | None = None,
+    plan: bool = True,
 ) -> ScoringResult:
     price = questionnaire.purchase_price
     savings = questionnaire.liquid_savings
@@ -296,23 +302,25 @@ def compute_score(
         term_years=settings.bond_term_years,
         monthly_payment=round(payment, 2),
     )
-    logger.info(
-        "scored session %s: verdict=%s composite=%.1f declared_debt=%.2f "
-        "statement_debt=%s monthly_debt=%.2f buy_left=%.2f rent_left=%.2f "
-        "declared_income=%.2f observed_income=%s income_check=%s",
-        session_id,
-        verdict.value,
-        composite,
-        declared_debt,
-        f"{statement_monthly_debt:.2f}" if statement_monthly_debt is not None else "none",
-        monthly_debt,
-        buy_money_left,
-        rent_money_left,
-        questionnaire.net_monthly_income,
-        f"{observed_income:.2f}" if observed_income is not None else "none",
-        income_check.value,
-    )
-    return ScoringResult(
+    # Plan trials re-run the score; log only the real one
+    if plan:
+        logger.info(
+            "scored session %s: verdict=%s composite=%.1f declared_debt=%.2f "
+            "statement_debt=%s monthly_debt=%.2f buy_left=%.2f rent_left=%.2f "
+            "declared_income=%.2f observed_income=%s income_check=%s",
+            session_id,
+            verdict.value,
+            composite,
+            declared_debt,
+            f"{statement_monthly_debt:.2f}" if statement_monthly_debt is not None else "none",
+            monthly_debt,
+            buy_money_left,
+            rent_money_left,
+            questionnaire.net_monthly_income,
+            f"{observed_income:.2f}" if observed_income is not None else "none",
+            income_check.value,
+        )
+    result = ScoringResult(
         session_id=session_id,
         verdict=verdict,
         composite_score=composite,
@@ -378,4 +386,63 @@ def compute_score(
             buy=buy_series, rent=rent_series, break_even_year=break_even
         ),
         pays_off_within_stay=pays_off,
+    )
+    if plan and not _buying_fits(result):
+        result.savings_plan = _savings_plan(
+            questionnaire,
+            statement_monthly_debt,
+            statement_profile,
+            monthly_spare=base_cash - questionnaire.current_housing_cost,
+        )
+    return result
+
+
+def _buying_fits(result: ScoringResult) -> bool:
+    # Money only: the other factors may still favour renting
+    return (
+        result.cash_shortfall == 0
+        and result.buy_money_left >= 0
+        and result.bond_affordability.likely_approval is not False
+    )
+
+
+def _savings_plan(
+    questionnaire: QuestionnaireCreate,
+    statement_monthly_debt: float | None,
+    statement_profile: StatementProfile | None,
+    monthly_spare: float,
+) -> SavingsPlan:
+    # In today's rand the price stays put, so more savings only ever helps:
+    # search for the smallest amount that makes buying fit
+    def fits(savings: float) -> bool:
+        trial = questionnaire.model_copy(update={"liquid_savings": savings})
+        return _buying_fits(
+            compute_score("plan", trial, statement_monthly_debt, statement_profile, plan=False)
+        )
+
+    price = questionnaire.purchase_price
+    low = questionnaire.liquid_savings
+    high = price + finance.upfront_costs(price, price).total  # cash buyer
+    target = None
+    if fits(high):
+        while high - low > 100:
+            middle = (low + high) / 2
+            low, high = (low, middle) if fits(middle) else (middle, high)
+        target = float(math.ceil(high / 100) * 100)  # up to R100, so it still fits
+    months = (
+        finance.months_to_save(
+            questionnaire.liquid_savings,
+            target,
+            monthly_spare * SAVINGS_SUGGESTED_SHARE,
+            SAVINGS_REAL_RETURN,
+            SAVINGS_PLAN_MAX_MONTHS,
+        )
+        if target is not None and monthly_spare > 0
+        else None
+    )
+    return SavingsPlan(
+        target_savings=target,
+        current_savings=questionnaire.liquid_savings,
+        monthly_spare=round(monthly_spare, 2),
+        suggested_months=months,
     )

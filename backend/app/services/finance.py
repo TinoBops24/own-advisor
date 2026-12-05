@@ -70,6 +70,20 @@ def upfront_costs(price: float, savings: float) -> UpfrontCosts:
     )
 
 
+def months_to_save(
+    start: float, target: float, monthly: float, annual_return: float, limit: int
+) -> int | None:
+    # Months of saving `monthly` until `start` grows to `target`; None past `limit`
+    # The results page mirrors this in savingsMonths (frontend/src/lib/format.ts)
+    rate = (1 + annual_return) ** (1 / 12) - 1
+    balance = start
+    for month in range(limit + 1):
+        if balance >= target:
+            return month
+        balance = balance * (1 + rate) + monthly
+    return None
+
+
 def wealth_projection(
     price: float,
     principal: float,
