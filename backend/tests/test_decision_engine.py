@@ -472,3 +472,32 @@ def test_blank_rent_is_estimated_from_the_price():
     result = compute_score("session", questionnaire(max_rent_utilities=None, purchase_price=1_500_000))
     assert result.rent_estimated
     assert result.target_rent == pytest.approx(1_500_000 * 0.08 / 12, abs=0.01)
+
+
+def test_no_savings_plan_when_buying_already_fits():
+    assert compute_score("session", questionnaire()).savings_plan is None
+
+
+def test_savings_plan_targets_the_once_off_costs():
+    q = questionnaire(liquid_savings=20_000)
+    plan = compute_score("session", q).savings_plan
+    # The target is the least that makes buying fit, to the nearest R100 above
+    assert compute_score("s", q.model_copy(update={"liquid_savings": plan.target_savings})).savings_plan is None
+    assert compute_score("s", q.model_copy(update={"liquid_savings": plan.target_savings - 200})).savings_plan
+    # Spare money is after current housing; half of it is saved
+    assert plan.monthly_spare == 50_000 - 15_000 - 10_000
+    assert plan.suggested_months == 5
+
+
+def test_savings_plan_when_a_bigger_deposit_fixes_the_monthly_cost():
+    # Enough for the once-off costs, but the full bond doesn't fit the month
+    q = questionnaire(liquid_savings=100_000, monthly_living_expenses=40_000)
+    result = compute_score("session", q)
+    assert result.cash_shortfall == 0 and result.buy_money_left < 0
+    assert result.savings_plan.target_savings > 100_000
+
+
+def test_savings_plan_without_a_target_when_running_costs_alone_dont_fit():
+    # Levy alone outruns the month, so even a cash buyer can't carry it
+    plan = compute_score("session", questionnaire(monthly_levy=40_000)).savings_plan
+    assert plan.target_savings is None and plan.suggested_months is None

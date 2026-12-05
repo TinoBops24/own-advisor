@@ -66,6 +66,7 @@ Rules:
 - When a statement was provided but could not be trusted, say why in one clause and that the declared answers were used instead.
 - When no statement was provided, do not mention statements, uploads or bank data at all, and do not speculate about what one would have shown.
 - Mention personal stability or planned stay only when it helps explain the result.
+- When the savings timeline below names a time, one key_reason must say it: the monthly amount, the savings to reach and how long it takes, written exactly as supplied. Present it as an example, not a requirement: the client can try other monthly amounts on the results page. It is an estimate in today's money; do not say buying would then be recommended, only that the money would fit.
 - If both options are short each month, say neither currently fits the budget.
 - If renting is recommended but the renting position is still small next to the income, say plainly that a cheaper place to live would widen the monthly buffer.
 - Do not use markdown.
@@ -91,6 +92,7 @@ FACTS_TEMPLATE = """Calculated result:
 - Bond repayment as a share of gross household income: {gross_share}
 - First Home Finance subsidy: {first_home_finance}
 - Buying pulls ahead of renting over time: {break_even}
+- Savings timeline until buying fits the budget and savings: {savings_plan}
 - Monthly debt used: {debt}
 - Remaining debt runway: {debt_runway}
 - Monthly living costs used: {living}
@@ -254,7 +256,48 @@ def _finance_facts(result: ScoringResult) -> dict[str, str]:
         "gross_share": share,
         "first_home_finance": FIRST_HOME_FINANCE_TEXT[result.first_home_finance_eligible],
         "break_even": f"in year {break_even}" if break_even else "not within thirty years",
+        "savings_plan": _savings_plan_fact(result),
     }
+
+
+def _duration(months: int) -> str:
+    years, rest = divmod(months, 12)
+    parts = [f"{n} {unit}{'s' if n != 1 else ''}" for n, unit in ((years, "year"), (rest, "month")) if n]
+    return " and ".join(parts) or "no time"
+
+
+def _plan_saving(result: ScoringResult) -> float:
+    plan = result.savings_plan
+    return plan.monthly_spare * plan.suggested_share
+
+
+def _savings_plan_fact(result: ScoringResult) -> str:
+    plan = result.savings_plan
+    if plan is None:
+        return "not needed; buying already fits the budget and savings"
+    if plan.target_savings is None:
+        return "saving alone won't make this home fit; its running costs are more than is left each month even without a loan"
+    if plan.monthly_spare <= 0:
+        return f"nothing is left each month after current housing, so nothing can be saved towards the {_rand(plan.target_savings)} needed"
+    saving = (
+        f"as an example, saving {_rand(_plan_saving(result))} a month (half of the {_rand(plan.monthly_spare)} left "
+        f"after current housing) towards {_rand(plan.target_savings)} in savings"
+    )
+    if plan.suggested_months is None:
+        return f"{saving} would take more than {plan.max_months // 12} years"
+    return f"{saving} takes about {_duration(plan.suggested_months)}, in today's money"
+
+
+def _plan_sentence(result: ScoringResult) -> str | None:
+    # Fallback copy; only when there is a time to give
+    plan = result.savings_plan
+    if plan is None or plan.target_savings is None or plan.suggested_months is None:
+        return None
+    return (
+        f"If you saved {_rand(_plan_saving(result))} a month, half of what's left after your current housing, "
+        f"you'd have the {_rand(plan.target_savings)} that buying needs in about {_duration(plan.suggested_months)}. "
+        "Try other amounts in the savings timeline."
+    )
 
 
 def _finance_amounts(result: ScoringResult) -> list[float]:
@@ -269,6 +312,11 @@ def _finance_amounts(result: ScoringResult) -> list[float]:
         result.rate_stress.monthly_payment,
         result.rate_stress.increase,
         RATE_RISE_QUESTION_AMOUNT,
+        *(
+            [plan.target_savings, plan.monthly_spare, _plan_saving(result)]
+            if (plan := result.savings_plan) and plan.target_savings is not None
+            else []
+        ),
     ]
 
 
@@ -336,6 +384,10 @@ def build_fallback_explanation(
     else:
         summary = "The figures do not support a firm choice between buying and renting."
         next_step = "Compare a lower purchase price and rent target to create a clearer monthly buffer."
+
+    plan_sentence = _plan_sentence(result)
+    if plan_sentence:
+        next_step = f"{next_step} {plan_sentence}"
 
     reasons = [comparison]
     # A matching statement is still useful evidence

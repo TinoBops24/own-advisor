@@ -124,6 +124,21 @@ export interface ScoringResult {
   first_home_finance_eligible: boolean | null;
   projection: WealthProjection;
   pays_off_within_stay: boolean;
+  // Set only when buying doesn't fit the savings and monthly budget yet
+  savings_plan?: SavingsPlan | null;
+}
+
+export interface SavingsPlan {
+  // null when no amount of saving makes this home fit
+  target_savings: number | null;
+  current_savings: number;
+  // Left each month after living costs, debt and current housing
+  monthly_spare: number;
+  // Yearly return above inflation (0.02 = 2%)
+  real_return: number;
+  suggested_share: number;
+  max_months: number;
+  suggested_months: number | null;
 }
 
 export interface UpfrontCosts {
